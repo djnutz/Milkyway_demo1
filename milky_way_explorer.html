@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#03040a" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<title>Milky Way Explorer</title>
+<style>
+:root{--txt:#e9edff;--mut:#9ea8cf;--line:rgba(170,190,255,.16);--glass:rgba(12,14,30,.58);--acc:#8fb4ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:#000;color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:14px;overflow:hidden}
+#app{position:relative;width:100%;height:100vh;height:100dvh;min-height:520px;overflow:hidden;background:#000;user-select:none;-webkit-user-select:none}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#c:active{cursor:grabbing}
+button{font:inherit;color:inherit}
+.glass{background:var(--glass);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);border:1px solid var(--line);border-radius:14px}
+.hidden{display:none!important}
+/* top */
+#top{position:absolute;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;z-index:5}
+#top>*{pointer-events:auto}
+#title{padding:8px 12px 8px;min-width:0;max-width:62%}
+#title h1{margin:0;font-size:15px;font-weight:700;letter-spacing:.3px;background:linear-gradient(90deg,#fff,#b9c8ff 60%,#ffc9e8);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+#region{font-size:12px;color:var(--mut);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#timeBtn{margin-top:6px;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer;color:#cdd6ff;white-space:nowrap}
+.rcol{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#scale{padding:7px 11px;text-align:right;font-size:12px;min-width:110px}
+#scaleTxt{font-weight:600;font-variant-numeric:tabular-nums}
+#scalebar{height:7px;border:1.5px solid #cfe0ff;border-top:none;margin:3px 0 3px auto;width:80px;transition:width .15s}
+#lightTxt{color:var(--mut);font-size:12px}
+#speedBtn .sm{display:none}
+@media (max-width:480px){#speedBtn .lg{display:none}#speedBtn .sm{display:inline}}
+#speedBtn{cursor:pointer;border:1px solid rgba(255,190,230,.35);border-radius:999px;padding:8px 13px;font-size:13px;font-weight:600;color:#fff;background:linear-gradient(135deg,rgba(255,92,170,.55),rgba(110,120,255,.55));box-shadow:0 4px 18px rgba(140,90,255,.35);white-space:nowrap}
+/* side */
+#side{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:4}
+.btn{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:19px;cursor:pointer;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--txt)}
+.btn.off{opacity:.45}
+/* bottom */
+#bottom{position:absolute;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;padding:0 10px;z-index:4;pointer-events:none}
+#bottom>*{pointer-events:auto}
+#tiltRow{align-self:center;display:flex;align-items:center;gap:10px;padding:6px 14px;width:min(440px,100%);font-size:12px;color:var(--mut)}
+#tiltRow input{flex:1;accent-color:#9db8ff}
+#chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px;-webkit-overflow-scrolling:touch}
+#chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;padding:9px 14px;border-radius:999px;font-size:13px;white-space:nowrap;cursor:pointer;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--txt)}
+.chip.hl{border-color:rgba(255,215,120,.55);background:linear-gradient(135deg,rgba(255,190,80,.35),rgba(255,120,80,.25))}
+.chip.on{border-color:rgba(160,190,255,.7);background:rgba(110,140,255,.32)}
+/* labels */
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+.lbl{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;font-size:12px;line-height:1;color:#dfe6ff;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 10px #000;display:flex;align-items:center;gap:6px;padding:5px 6px 5px 0;will-change:transform,opacity}
+.lbl .d{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor;flex:0 0 auto}
+.lbl.arm{color:#b8c6ff;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-style:italic;opacity:.85}
+.lbl.arm .d{display:none}
+.lbl.big{font-size:14px;font-weight:650}
+.lbl.here{color:#ffd76a;font-weight:700;font-size:13px}
+.lbl.here .d{width:18px;height:18px;background:transparent;border:2px solid #ffd76a;box-shadow:0 0 12px #ffb340,inset 0 0 6px #ffb340;animation:pulse 1.8s ease-out infinite}
+.lbl.you{color:#ffb35c;font-weight:700}
+.lbl.ring{color:#7f8fc8;font-size:12px;pointer-events:none}
+.lbl.ring .d{display:none}
+.lbl.galx{color:#e9d9ff}
+.lbl.neb{color:#ff9ac4}
+.lbl.star{color:#cfe0ff}
+.lbl.planet{color:#ffe7b8}
+.lbl.planet .d{opacity:0}
+.lbl.small{color:#a9b6d8}
+@keyframes pulse{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.6);opacity:.15}}
+.arrowlbl{position:absolute;left:0;top:0;font-size:13px;font-weight:700;padding:4px 8px;border-radius:8px;background:rgba(0,0,0,.55);border:1px solid currentColor;white-space:nowrap;pointer-events:none;will-change:transform}
+/* card */
+#card{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(118px + env(safe-area-inset-bottom));width:min(420px,calc(100% - 20px));padding:14px 16px 12px;z-index:6}
+#card h2{margin:0 0 2px;font-size:16px}
+#card .sub{color:var(--acc);font-size:12px;margin-bottom:8px}
+#card p{margin:0 0 10px;line-height:1.45;color:#d3daf5;font-size:13px}
+#card .row{display:flex;gap:8px;justify-content:flex-end}
+.pbtn{cursor:pointer;border-radius:10px;padding:8px 14px;border:1px solid var(--line);background:rgba(255,255,255,.07);font-size:13px}
+.pbtn.pri{background:linear-gradient(135deg,#5a78ff,#9b5cff);border-color:transparent;font-weight:600}
+#cardX{position:absolute;right:8px;top:6px;background:none;border:none;font-size:18px;color:var(--mut);cursor:pointer;padding:4px 8px}
+/* toast */
+#toast{position:absolute;left:50%;top:calc(96px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-6px);padding:8px 14px;border-radius:999px;background:rgba(10,12,28,.75);border:1px solid var(--line);font-size:13px;opacity:0;transition:opacity .35s,transform .35s;pointer-events:none;z-index:7;white-space:nowrap;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* intro */
+#intro{position:absolute;inset:0;display:grid;place-items:center;z-index:20;background:radial-gradient(ellipse at center,rgba(0,0,0,.25),rgba(0,0,0,.6));padding:16px}
+#intro .box{max-width:400px;padding:20px 20px 16px;text-align:left}
+#intro h2{margin:0 0 6px;font-size:20px}
+#intro p{margin:0 0 12px;color:#cfd7f7;line-height:1.5;font-size:13px}
+#intro ul{margin:0 0 14px;padding-left:0;list-style:none;color:#cfd7f7;font-size:13px;line-height:1.9}
+#intro .row{display:flex;gap:8px;flex-wrap:wrap}
+/* speed panel */
+#speed{position:absolute;top:0;right:0;bottom:0;width:410px;max-width:100%;z-index:10;border-radius:18px 0 0 18px;transform:translateX(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1),height .3s;display:flex;flex-direction:column;background:rgba(9,10,24,.86)}
+#speed.open{transform:none}
+.sp-head{display:flex;align-items:center;gap:8px;padding:12px 12px 10px 16px;border-bottom:1px solid var(--line);cursor:default}
+.sp-title{flex:1;font-weight:700;font-size:15px}
+.x{background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:10px;width:34px;height:34px;cursor:pointer;font-size:15px}
+#spMinBtn{display:none}
+.sp-minbar{display:none;padding:0 16px 12px;font-size:13px;color:#d9e0ff;align-items:center;gap:10px}
+.sp-minbar b{font-variant-numeric:tabular-nums}
+.sp-body{flex:1;overflow-y:auto;padding:12px 16px 30px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.units{display:flex;gap:6px;margin-bottom:12px}
+.units button{flex:1;cursor:pointer;padding:7px 0;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-size:13px}
+.units button.on{background:rgba(120,150,255,.35);border-color:rgba(160,190,255,.6)}
+.hero{text-align:center;padding:14px 12px;border-radius:16px;background:radial-gradient(ellipse at top,rgba(140,90,255,.28),rgba(40,50,120,.18));border:1px solid var(--line);margin-bottom:14px}
+.hero-lbl{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:1px}
+.hero-num{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.05;margin-top:4px;background:linear-gradient(90deg,#fff,#ffc4ec);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-unit{font-size:14px;color:#cdd5ff}
+.hero-sub{font-size:12px;color:var(--mut);margin-top:6px;line-height:1.45}
+.odo{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:12px;color:var(--mut)}
+.odo-num{font-size:22px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums;margin:2px 0}
+.sp-body h3{font-size:13px;margin:16px 0 8px;color:#cfd8ff;text-transform:uppercase;letter-spacing:1px}
+.sp-body h3 span{text-transform:none;letter-spacing:0;color:var(--mut);font-weight:400}
+.mot{border:1px solid var(--line);border-left:3px solid var(--c);border-radius:12px;padding:10px 10px 10px 10px;margin-bottom:8px;background:rgba(255,255,255,.03)}
+.mot-top{display:flex;align-items:center;gap:8px}
+.mot-top input{accent-color:var(--c);width:16px;height:16px;margin:0}
+.mot-name{flex:1;font-weight:650;font-size:13px}
+.mot-v{font-variant-numeric:tabular-nums;font-weight:700;color:var(--c);font-size:13px;text-align:right}
+.eye{cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.07);border-radius:9px;padding:5px 8px;font-size:12px;white-space:nowrap}
+.bar{height:5px;border-radius:5px;background:rgba(255,255,255,.07);margin:8px 0 6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--c);border-radius:5px;box-shadow:0 0 10px var(--c);transition:width .3s}
+.mot-desc{font-size:12px;color:#b9c2e6;line-height:1.45}
+.mot-extra{font-size:12px;color:var(--mut);margin-top:6px;display:flex;align-items:center;gap:8px}
+.mot-extra input{flex:1;accent-color:var(--c)}
+#vecCanvas{width:100%;height:190px;display:block;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.sumrow{display:flex;justify-content:space-between;font-size:13px;padding:6px 2px;border-bottom:1px dashed var(--line)}
+.sumrow b{font-variant-numeric:tabular-nums}
+.note{font-size:12px;color:#b9c2e6;line-height:1.5}
+.cmp{display:flex;gap:10px;align-items:flex-start;font-size:12px;color:#cdd5f5;padding:6px 0;line-height:1.4}
+.cmp .e{font-size:16px;width:22px;text-align:center}
+@media (max-width:640px){
+  #speed{top:auto;left:0;right:0;width:100%;height:76%;border-radius:18px 18px 0 0;transform:translateY(105%)}
+  #speed.open{transform:none}
+  #speed.min{height:auto}
+  #speed.min .sp-body{display:none}
+  #speed.min .sp-minbar{display:flex}
+  #spMinBtn{display:block}
+  #title{max-width:56%}
+  #title h1{font-size:14px}
+  #card{bottom:calc(116px + env(safe-area-inset-bottom))}
+}
+@media (min-width:641px){ #speed.min .sp-minbar{display:none} }
+#err{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;color:#ffb3b3;z-index:50}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="c"></canvas>
+  <div id="labels"><div id="arrowLbl" class="arrowlbl hidden"></div><div id="arrowLbl2" class="arrowlbl hidden"></div></div>
+
+  <div id="top">
+    <div id="title" class="glass">
+      <h1>Milky Way Explorer</h1>
+      <div id="region">The Milky Way</div>
+      <button id="timeBtn" title="Change time speed"><span id="timeIcon">▶</span><span id="timeTxt">Real time</span></button>
+    </div>
+    <div class="rcol">
+      <div id="scale" class="glass"><div id="scaleTxt">—</div><div id="scalebar"></div><div id="lightTxt"></div></div>
+      <button id="speedBtn">🚀 <span class="lg">How fast am I moving?</span><span class="sm">My speed</span></button>
+    </div>
+  </div>
+
+  <div id="side">
+    <button class="btn" id="zin" title="Zoom in" aria-label="Zoom in">＋</button>
+    <button class="btn" id="zout" title="Zoom out" aria-label="Zoom out">－</button>
+    <button class="btn" id="spinBtn" title="Auto-rotate" aria-label="Auto-rotate">🔄</button>
+    <button class="btn" id="lblBtn" title="Toggle labels" aria-label="Toggle labels">🏷️</button>
+    <button class="btn" id="helpBtn" title="Help" aria-label="Help">?</button>
+  </div>
+
+  <div id="bottom">
+    <div id="tiltRow" class="glass"><span>Edge-on</span><input id="tilt" type="range" min="-30" max="90" step="0.5" value="55" aria-label="Tilt"><span>Top-down</span></div>
+    <div id="chips"></div>
+  </div>
+
+  <div id="card" class="glass hidden">
+    <button id="cardX" aria-label="Close">✕</button>
+    <h2 id="cardT"></h2><div class="sub" id="cardS"></div><p id="cardP"></p>
+    <div class="row"><button class="pbtn pri" id="cardGo">Fly here ✈</button></div>
+  </div>
+  <div id="toast"></div>
+
+  <div id="intro">
+    <div class="box glass">
+      <h2>🌌 Milky Way Explorer</h2>
+      <p>A 3D model of our galaxy — 100,000 light-years across — that you can zoom all the way down to Earth, the Moon, and roughly where <b>you</b> are standing.</p>
+      <ul>
+        <li>☝️ <b>Drag</b> to orbit &nbsp;·&nbsp; 🤏 <b>Pinch / scroll</b> to zoom</li>
+        <li>✌️ <b>Two fingers</b> (or right-drag) to pan &amp; twist</li>
+        <li>🎚️ <b>Tilt slider</b> goes from edge-on to top-down</li>
+        <li>🏷️ <b>Tap labels</b> for facts · 🚀 see how fast you're moving</li>
+      </ul>
+      <div class="row">
+        <button class="pbtn pri" id="introEarth">📍 Take me to Earth</button>
+        <button class="pbtn" id="introGo">Explore freely</button>
+      </div>
+    </div>
+  </div>
+
+  <aside id="speed" class="glass" aria-label="How fast are you moving">
+    <div class="sp-head">
+      <div class="sp-title">🚀 How fast are you moving?</div>
+      <button class="x" id="spMinBtn" title="Minimize">▾</button>
+      <button class="x" id="spClose" title="Close">✕</button>
+    </div>
+    <div class="sp-minbar" id="spMinbar"><span id="spMinTxt"></span><span style="flex:1"></span><button class="eye" id="spBack">▲ All motions</button></div>
+    <div class="sp-body">
+      <div class="units" id="units"><button data-u="kms" class="on">km/s</button><button data-u="kmh">km/h</button><button data-u="mph">mph</button></div>
+      <div class="hero">
+        <div class="hero-lbl">Your speed through the universe</div>
+        <div class="hero-num" id="heroNum">370</div>
+        <div class="hero-unit" id="heroUnit">km/s</div>
+        <div class="hero-sub">Measured against the cosmic microwave background — the Big Bang's afterglow, the closest thing the universe has to “standing still”.</div>
+        <div class="odo"><div>Since you opened this page you've traveled</div><div class="odo-num" id="odo">0 km</div><div id="odoCmp"></div></div>
+      </div>
+      <h3>Your nested motions <span>— tap 👁 to see each one in 3D</span></h3>
+      <div id="motions"></div>
+      <h3>Putting it all together</h3>
+      <canvas id="vecCanvas"></canvas>
+      <div style="margin-top:8px">
+        <div class="sumrow"><span>If every motion lined up</span><b id="sumNaive">—</b></div>
+        <div class="sumrow"><span>Actual combined speed (vector sum)</span><b id="sumVec">—</b></div>
+        <div class="sumrow"><span>Daily / yearly wobble in the total</span><b id="sumVar">± ~30 km/s</b></div>
+      </div>
+      <p class="note">Why don't they just add up? Each motion points a different way. Our 230 km/s lap around the galaxy points about 150° away from the Milky Way's own flight toward the Great Attractor, so they partly cancel. Untick motions above to see how the total changes. Tiny motions (spin, Moon) are invisible at this scale but are included.</p>
+      <h3>To put it in perspective</h3>
+      <div id="compare"></div>
+      <p class="note" style="margin-top:12px;opacity:.75">Values: Earth spin 465 m/s × cos(latitude); Earth–Moon barycenter 4,670 km from Earth's center; Earth orbit 29.3–30.3 km/s; solar motion (U,V,W)=(11.1, 12.2, 7.3) km/s; galactic rotation ≈230 km/s; Sun vs CMB 369.8 km/s toward (l=264°, b=48°). Directions are computed live for the current simulation time.</p>
+    </div>
+  </aside>
+</div>
+
+<script>
+(() => {
+'use strict';
+// ====================================================================
+//  Constants & helpers
+// ====================================================================
+const DEG = Math.PI / 180, TAU = Math.PI * 2;
+const LY_KM = 9.4607e12, AU_KM = 1.495978707e8, AU = AU_KM / LY_KM, KM = 1 / LY_KM;
+const R0 = 26670;                     // Sun → galactic centre (ly)
+const MIN_D = 4.2e-9, MAX_D = 9e6;    // camera distance limits (ly)
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const band = (x, a0, a1, b0, b1) => smooth(a0, a1, x) * (1 - smooth(b0, b1, x));
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const len = a => Math.hypot(a[0], a[1], a[2]);
+const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const $ = s => document.querySelector(s);
+
+let seed = 20261212;
+function rnd() { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+function gauss() { let u = 0; while (u === 0) u = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * rnd()); }
+const pick = a => a[(rnd() * a.length) | 0];
+const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
+// --------------------------------------------------------------------
+// Coordinate frames.  World units = light-years, origin = the Sun.
+// Galactic frame: x → galactic centre, y → direction of rotation (l=90°), z → north galactic pole.
+// World (GL) frame: X = gal x, Y = gal z (up), Z = −gal y.
+// --------------------------------------------------------------------
+const EPS = 23.4393 * DEG, cE = Math.cos(EPS), sE = Math.sin(EPS);
+const MG = [[-0.0548755604, -0.8734370902, -0.4838350155], [0.4941094279, -0.4448296300, 0.7469822445], [-0.8676661490, -0.1980763734, 0.4559837762]];
+const eq2gal = v => [MG[0][0] * v[0] + MG[0][1] * v[1] + MG[0][2] * v[2], MG[1][0] * v[0] + MG[1][1] * v[1] + MG[1][2] * v[2], MG[2][0] * v[0] + MG[2][1] * v[1] + MG[2][2] * v[2]];
+const gal2eq = g => [MG[0][0] * g[0] + MG[1][0] * g[1] + MG[2][0] * g[2], MG[0][1] * g[0] + MG[1][1] * g[1] + MG[2][1] * g[2], MG[0][2] * g[0] + MG[1][2] * g[1] + MG[2][2] * g[2]];
+const ecl2eq = v => [v[0], v[1] * cE - v[2] * sE, v[1] * sE + v[2] * cE];
+const g2w = g => [g[0], g[2], -g[1]];
+const w2g = w => [w[0], -w[2], w[1]];
+const ecl2w = v => g2w(eq2gal(ecl2eq(v)));
+const eq2w = v => g2w(eq2gal(v));
+function lbG(l, b, d) { l *= DEG; b *= DEG; return [d * Math.cos(b) * Math.cos(l), d * Math.cos(b) * Math.sin(l), d * Math.sin(b)]; }
+const lbW = (l, b, d) => g2w(lbG(l, b, d));
+function raDecW(ra, dec, d) { ra *= DEG; dec *= DEG; return eq2w([d * Math.cos(dec) * Math.cos(ra), d * Math.cos(dec) * Math.sin(ra), d * Math.sin(dec)]); }
+const GC = g2w([R0, 0, 0]);
+const gcW = (r, phi, z) => g2w([R0 + r * Math.cos(phi), r * Math.sin(phi), z]);
+
+// ====================================================================
+//  WebGL setup
+// ====================================================================
+const canvas = $('#c');
+const gl = canvas.getContext('webgl', { antialias: false, alpha: false, premultipliedAlpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+if (!gl) { const e = document.createElement('div'); e.id = 'err'; e.textContent = 'WebGL is not available on this device/browser, so the 3D galaxy can\'t be shown.'; $('#app').appendChild(e); return; }
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+const MAXPT = Math.min(gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1] || 64, 512);
+
+const PREC = 'precision highp float;\n';
+const FPREC = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
+
+const VS_PTS = PREC + `
+attribute vec3 p; attribute vec4 c; attribute float s;
+uniform mat4 VP; uniform vec3 eye; uniform float mode, projScale, dpr, maxPx, fadeA, fadeB, alphaMul, starRef;
+varying vec4 vc;
+void main(){
+  gl_Position = VP * vec4(p, 1.0);
+  float d = max(length(p - eye), 1e-30);
+  float a = c.a * alphaMul;
+  float px;
+  if (mode < 0.5) {
+    float f = clamp(pow(starRef / d, 0.4), 0.7, 2.4);
+    px = s * f * dpr;
+  } else {
+    px = s * projScale / d;
+    a *= 1.0 - smoothstep(fadeA, fadeB, px);
+  }
+  if (px < dpr) { a *= (px * px) / (dpr * dpr); px = dpr; }
+  px = min(px, maxPx);
+  if (a < 0.002) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  gl_PointSize = px;
+  vc = vec4(c.rgb, a);
+}`;
+const FS_PTS = FPREC + `
+varying vec4 vc; uniform float kind; uniform float dust;
+void main(){
+  vec2 q = gl_PointCoord * 2.0 - 1.0; float r2 = dot(q, q);
+  if (r2 > 1.0) discard;
+  float g;
+  if (kind < 0.5) g = exp(-r2 * 9.0) + 0.22 * exp(-r2 * 2.6) - 0.016;
+  else g = exp(-r2 * 3.2) * (1.0 - r2);
+  g = max(g, 0.0);
+  if (dust > 0.5) gl_FragColor = vec4(vc.rgb * vc.a * g, 1.0);
+  else gl_FragColor = vec4(vc.rgb, vc.a * g);
+}`;
+const VS_LINE = PREC + `
+attribute vec3 p; attribute vec4 c; uniform mat4 VP; varying vec4 vc;
+void main(){ gl_Position = VP * vec4(p, 1.0); vc = c; }`;
+const FS_LINE = FPREC + `varying vec4 vc; void main(){ gl_FragColor = vc; }`;
+const VS_PL = PREC + `
+attribute vec3 p; attribute vec4 c; attribute float s; attribute vec3 L; attribute float mp; attribute float k;
+uniform mat4 VP; uniform vec3 eye; uniform float projScale, dpr, maxPx;
+varying vec4 vc; varying vec3 vL; varying float vk;
+void main(){
+  gl_Position = VP * vec4(p, 1.0);
+  float d = max(length(p - eye), 1e-30);
+  float px = max(s * projScale / d, mp * dpr);
+  gl_PointSize = min(px, maxPx);
+  vc = c; vL = L; vk = k;
+}`;
+const FS_PL = FPREC + `
+varying vec4 vc; varying vec3 vL; varying float vk;
+uniform sampler2D tex; uniform mat3 earthM;
+float hash(vec2 v){ return fract(sin(dot(v, vec2(12.9898, 78.233))) * 43758.5453); }
+void main(){
+  vec2 q = gl_PointCoord * 2.0 - 1.0; q.y = -q.y; float r2 = dot(q, q);
+  if (r2 > 1.0) discard;
+  float r = sqrt(r2);
+  if (vk < 0.5) { float g = 1.0 - smoothstep(0.55, 1.0, r); gl_FragColor = vec4(vc.rgb, g * vc.a); return; }
+  if (vk > 2.5) { float g = exp(-r2 * 5.0) * (1.0 - r2); gl_FragColor = vec4(vc.rgb, g * vc.a); return; }
+  vec3 n = vec3(q, sqrt(1.0 - r2));
+  vec3 Ld = normalize(vL);
+  float ndl = dot(n, Ld);
+  float diff = max(ndl, 0.0);
+  vec3 col;
+  if (vk > 1.5) {
+    vec3 e = earthM * n;
+    float lat = asin(clamp(e.z, -1.0, 1.0)); float lon = atan(e.y, e.x);
+    vec2 uv = vec2(lon / 6.2831853 + 0.5, 0.5 - lat / 3.1415927);
+    float land = texture2D(tex, uv).r;
+    float al = abs(lat);
+    vec3 ocean = vec3(0.025, 0.11, 0.33), green = vec3(0.14, 0.33, 0.12), desert = vec3(0.6, 0.5, 0.32);
+    float des = smoothstep(0.17, 0.3, al) * (1.0 - smoothstep(0.5, 0.62, al));
+    vec3 base = mix(ocean, mix(green, desert, des * 0.85), land);
+    base = mix(base, vec3(0.9, 0.93, 0.97), smoothstep(1.13, 1.25, al));
+    col = base * (0.035 + diff * 1.15);
+    vec3 h = normalize(Ld + vec3(0.0, 0.0, 1.0));
+    col += (1.0 - land) * pow(max(dot(n, h), 0.0), 50.0) * 0.45 * step(0.0, ndl);
+    float night = 1.0 - smoothstep(-0.08, 0.12, ndl);
+    float city = step(0.94, hash(floor(uv * vec2(512.0, 256.0)))) * step(0.6, land);
+    col += night * city * vec3(1.0, 0.72, 0.38) * 0.45 * (1.0 - smoothstep(1.0, 1.2, al));
+    float rim = pow(1.0 - n.z, 2.6);
+    col += vec3(0.32, 0.58, 1.0) * rim * (0.12 + 0.88 * smoothstep(-0.25, 0.5, ndl)) * 0.85;
+  } else {
+    col = vc.rgb * (0.04 + diff * 1.05);
+  }
+  float edge = 1.0 - smoothstep(0.94, 1.0, r);
+  gl_FragColor = vec4(col, edge * vc.a);
+}`;
+
+function compile(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+function program(vs, fs, attrs) {
+  const p = gl.createProgram(); gl.attachShader(p, compile(gl.VERTEX_SHADER, vs)); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+  attrs.forEach((a, i) => gl.bindAttribLocation(p, i, a)); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const inf = gl.getActiveUniform(p, i); u[inf.name] = gl.getUniformLocation(p, inf.name); }
+  return { p, u, na: attrs.length };
+}
+const PP = program(VS_PTS, FS_PTS, ['p', 'c', 's']);
+const PL = program(VS_LINE, FS_LINE, ['p', 'c']);
+const PPL = program(VS_PL, FS_PL, ['p', 'c', 's', 'L', 'mp', 'k']);
+let enabledAttribs = 0;
+function attribs(n) { for (let i = 0; i < 6; i++) { if (i < n) gl.enableVertexAttribArray(i); else gl.disableVertexAttribArray(i); } enabledAttribs = n; }
+
+// ====================================================================
+//  Particle layers
+// ====================================================================
+class Layer {
+  constructor(cap) { this.cap = cap; this.n = 0; this.pos = new Float32Array(cap * 3); this.col = new Float32Array(cap * 4); this.size = new Float32Array(cap); }
+  add(p, c, a, s) { if (this.n >= this.cap) return; const i = this.n++; this.pos[i * 3] = p[0]; this.pos[i * 3 + 1] = p[1]; this.pos[i * 3 + 2] = p[2]; this.col[i * 4] = c[0]; this.col[i * 4 + 1] = c[1]; this.col[i * 4 + 2] = c[2]; this.col[i * 4 + 3] = a; this.size[i] = s; }
+  upload() {
+    const mk = arr => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW); return b; };
+    this.bp = mk(this.pos.subarray(0, this.n * 3)); this.bc = mk(this.col.subarray(0, this.n * 4)); this.bs = mk(this.size.subarray(0, this.n));
+    this.pos = this.col = this.size = null;
+  }
+}
+const STARS = new Layer(190000), GLOW = new Layer(16000), DUST = new Layer(17000), NEB = new Layer(4500), IMP = new Layer(300);
+const LOCAL = new Layer(3000), NAMED = new Layer(60), OORT = new Layer(3500), KUIPER = new Layer(3000), AST = new Layer(2000), SKY = new Layer(6000);
+
+const C_YOUNG = [[0.62, 0.74, 1.0], [0.72, 0.82, 1.0], [0.86, 0.9, 1.0], [1.0, 0.98, 0.95]];
+const C_OLD = [[1.0, 0.86, 0.66], [1.0, 0.8, 0.58], [1.0, 0.92, 0.8], [1.0, 0.74, 0.5]];
+const C_BULGE = [[1.0, 0.78, 0.5], [1.0, 0.84, 0.6], [1.0, 0.7, 0.44], [1.0, 0.9, 0.72]];
+const starSize = () => 0.85 + 1.7 * Math.pow(rnd(), 5);
+const addStar = (p, c, a, s) => { if (p[0] * p[0] + p[1] * p[1] + p[2] * p[2] < 160 * 160) return; STARS.add(p, c, a, s); };
+
+// spiral structure: logarithmic arms, pitch 13°
+const K = Math.tan(13 * DEG);
+const ARMS = [
+  { name: 'Perseus Arm', R: 30900, w: 1.0 },
+  { name: 'Sagittarius–Carina Arm', R: 21500, w: 0.72 },
+  { name: 'Scutum–Centaurus Arm', R: 14960, w: 1.0 },
+  { name: 'Norma–Outer Arm', R: 10410, w: 0.72 },
+];
+const armPhi = (a, r) => Math.PI + Math.log(r / a.R) / K;
+const armW = r => 850 + r * 0.03;
+function pickArm() { const t = rnd() * 3.44; let acc = 0; for (const a of ARMS) { acc += a.w; if (t < acc) return a; } return ARMS[0]; }
+function armR() { for (;;) { const r = 8500 + (-Math.log(1 - rnd())) * 13000; if (r > 54000) continue; if (rnd() > smooth(8000, 13000, r)) continue; return r; } }
+function armPt(spread, zs) {
+  const a = pickArm(), r = armR(), phi = armPhi(a, r), w = armW(r) * spread;
+  return gcW(r + gauss() * w, phi + gauss() * w * 0.35 / r, gauss() * zs);
+}
+const BA = 27 * DEG, bx = -Math.cos(BA), by = Math.sin(BA);
+const barW = (a, b, c) => g2w([R0 + a * bx - b * by, a * by + b * bx, c]);
+function diskR(h, mn, mx) { for (;;) { const r = -h * Math.log(rnd() * rnd() + 1e-12); if (r >= mn && r <= mx) return r; } }
+
+// star-forming clumps along the arms
+const CLUMPS = [];
+for (let i = 0; i < 300; i++) { const a = pickArm(), r = armR(); const w = armW(r); CLUMPS.push(gcW(r + gauss() * w * 0.6, armPhi(a, r), gauss() * 120)); }
+
+function buildMilkyWay() {
+  // bulge + bar
+  for (let i = 0; i < 30000; i++) {
+    const t = rnd(); let p;
+    if (t < 0.6) p = barW(gauss() * 4300, gauss() * 1600, gauss() * 1100);
+    else if (t < 0.94) p = add(GC, [gauss() * 2600, gauss() * 1700, gauss() * 2600]);
+    else p = add(GC, [gauss() * 650, gauss() * 500, gauss() * 650]);
+    addStar(p, pick(C_BULGE), 0.08 + 0.22 * rnd(), starSize());
+  }
+  // old disk
+  for (let i = 0; i < 46000; i++) {
+    const r = diskR(9500, 2500, 62000), ph = rnd() * TAU;
+    addStar(gcW(r, ph, gauss() * 650 * (1 + r / 40000)), rnd() < 0.8 ? pick(C_OLD) : pick(C_YOUNG), 0.18 + 0.42 * rnd(), starSize());
+  }
+  // arms
+  for (let i = 0; i < 72000; i++) {
+    let p;
+    if (rnd() < 0.33) { const c = pick(CLUMPS); p = add(c, [gauss() * 380, gauss() * 150, gauss() * 380]); }
+    else p = armPt(1, 330);
+    addStar(p, rnd() < 0.78 ? pick(C_YOUNG) : pick(C_OLD), 0.28 + 0.6 * rnd(), starSize() * 1.08);
+  }
+  // Orion Spur (Local Arm) – where the Sun lives
+  for (let i = 0; i < 4500; i++) {
+    const t = rnd(), r = 25500 + 3500 * t, ph = Math.PI - 0.30 + 0.62 * t;
+    addStar(gcW(r + gauss() * 600, ph, gauss() * 260), rnd() < 0.7 ? pick(C_YOUNG) : pick(C_OLD), 0.25 + 0.55 * rnd(), starSize());
+  }
+  // glow (big soft sprites → smooth nebulous light)
+  for (let i = 0; i < 1300; i++) { const p = rnd() < 0.6 ? barW(gauss() * 4300, gauss() * 1600, gauss() * 1000) : add(GC, [gauss() * 2300, gauss() * 1400, gauss() * 2300]); GLOW.add(p, [1, 0.7, 0.4], 0.008, 900 + rnd() * 3800); }
+  for (let i = 0; i < 260; i++) GLOW.add(add(GC, [gauss() * 600, gauss() * 450, gauss() * 600]), [1, 0.86, 0.62], 0.03, 700 + rnd() * 1600);
+  for (let i = 0; i < 3000; i++) { const r = diskR(9500, 2000, 60000); GLOW.add(gcW(r, rnd() * TAU, gauss() * 400), [0.86, 0.78, 0.76], 0.022, 3500 + rnd() * 3500); }
+  for (let i = 0; i < 7200; i++) GLOW.add(armPt(1.05, 260), mixc([0.52, 0.66, 1.0], [0.85, 0.88, 1.0], rnd() * 0.6), 0.042, 1300 + rnd() * 2200);
+  for (let i = 0; i < 380; i++) { const t = rnd(); GLOW.add(gcW(25500 + 3500 * t + gauss() * 500, Math.PI - 0.3 + 0.62 * t, gauss() * 200), [0.62, 0.74, 1], 0.035, 800 + rnd() * 900); }
+  // H II regions (pink) + young blue clusters
+  for (let i = 0; i < 1600; i++) { const c = pick(CLUMPS); NEB.add(add(c, [gauss() * 260, gauss() * 90, gauss() * 260]), rnd() < 0.5 ? [1, 0.3, 0.5] : [1, 0.45, 0.62], 0.22 + 0.3 * rnd(), 180 + rnd() * 620); }
+  for (let i = 0; i < 1000; i++) NEB.add(armPt(0.7, 200), [0.68, 0.8, 1], 0.28 + 0.2 * rnd(), 110 + rnd() * 260);
+  // dust lanes (inner edge of arms) – drawn with an absorbing blend
+  const DC = [0.8, 0.86, 0.95];
+  for (let i = 0; i < 11500; i++) {
+    const a = pickArm(), r = armR(), w = armW(r);
+    DUST.add(gcW(r - w * 0.85 + gauss() * w * 0.45, armPhi(a, r) + gauss() * 0.01, gauss() * 170), DC, 0.14 + 0.22 * rnd(), 600 + rnd() * 1200);
+  }
+  for (let i = 0; i < 2600; i++) { const r = 2400 + rnd() * 9000; DUST.add(gcW(r, rnd() * TAU, gauss() * 140), DC, 0.16, 700 + rnd() * 700); }
+  for (let i = 0; i < 2600; i++) { const r = diskR(10000, 3000, 50000); DUST.add(gcW(r, rnd() * TAU, gauss() * 200), DC, 0.08, 900 + rnd() * 1300); }
+  // coarse impostor glow for far zoom-outs
+  for (let i = 0; i < 70; i++) { const r = diskR(9000, 0, 42000); IMP.add(gcW(r, rnd() * TAU, 0), [0.9, 0.86, 0.95], 0.09, 18000 + rnd() * 20000); }
+  for (let i = 0; i < 12; i++) IMP.add(add(GC, [gauss() * 2000, gauss() * 1000, gauss() * 2000]), [1, 0.85, 0.6], 0.16, 12000 + rnd() * 10000);
+}
+
+// Other galaxies of the Local Group
+function buildGalaxy(o) {
+  const C = lbG(o.l, o.b, o.d), los = norm(C), perp = norm(cross(los, [0, 0, 1]));
+  const n = add(mul(los, Math.cos(o.inc * DEG)), mul(perp, Math.sin(o.inc * DEG)));
+  const e1 = norm(cross(n, los)), e2 = cross(n, e1);
+  const W = (x, y, z) => g2w(add(add(add(C, mul(e1, x)), mul(e2, y)), mul(n, z)));
+  const pt = () => {
+    if (rnd() < o.bulge) return W(gauss() * o.h * 0.3, gauss() * o.h * 0.3, gauss() * o.h * 0.22);
+    const r = diskR(o.h, 0, o.h * 6);
+    const ph = o.arms && rnd() < 0.6 ? (rnd() < 0.5 ? 0 : Math.PI) + Math.log(r / o.h + 0.2) / Math.tan(16 * DEG) + gauss() * 0.3 : rnd() * TAU;
+    return W(r * Math.cos(ph) * (o.ax || 1), r * Math.sin(ph), gauss() * o.h * 0.05);
+  };
+  for (let i = 0; i < o.stars; i++) STARS.add(pt(), rnd() < 0.5 ? pick(C_YOUNG) : pick(C_OLD), 0.3 + 0.5 * rnd(), starSize());
+  for (let i = 0; i < o.glow; i++) GLOW.add(pt(), mixc([1, 0.85, 0.7], [0.7, 0.8, 1], rnd()), 0.05, o.h * (0.35 + rnd() * 0.6));
+  for (let i = 0; i < o.imp; i++) IMP.add(pt(), [0.92, 0.88, 1], 0.12, o.h * (1.4 + rnd()));
+  return g2w(C);
+}
+
+function buildLocal() {
+  // ~2,500 real-density stars within 60 ly (mostly red dwarfs)
+  for (let i = 0; i < 2500; i++) {
+    const r = 3.6 + 56 * Math.cbrt(rnd()); const u = rnd() * 2 - 1, ph = rnd() * TAU, sq = Math.sqrt(1 - u * u);
+    const p = [r * sq * Math.cos(ph), r * u, r * sq * Math.sin(ph)];
+    const t = rnd();
+    if (t < 0.74) LOCAL.add(p, [1, 0.55, 0.38], 0.4, 0.9);
+    else if (t < 0.87) LOCAL.add(p, [1, 0.78, 0.55], 0.55, 1.15);
+    else if (t < 0.95) LOCAL.add(p, [1, 0.95, 0.85], 0.7, 1.35);
+    else if (t < 0.985) LOCAL.add(p, [0.86, 0.9, 1], 0.85, 1.7);
+    else LOCAL.add(p, [0.8, 0.86, 1], 0.45, 0.8);
+  }
+  // Oort cloud, Kuiper belt, asteroid belt
+  for (let i = 0; i < 3500; i++) {
+    const r = 2000 * AU * Math.pow(50, rnd()); const u = rnd() * 2 - 1, ph = rnd() * TAU, sq = Math.sqrt(1 - u * u);
+    OORT.add([r * sq * Math.cos(ph), r * u, r * sq * Math.sin(ph)], [0.62, 0.72, 0.9], 0.32, 0.85);
+  }
+  for (let i = 0; i < 3000; i++) { const r = (30 + 20 * Math.pow(rnd(), 0.7)) * AU, L = rnd() * TAU; KUIPER.add(ecl2w([r * Math.cos(L), r * Math.sin(L), gauss() * 3 * AU]), [0.72, 0.8, 0.95], 0.85, 1.1); }
+  for (let i = 0; i < 2000; i++) { const r = (2.15 + 1.15 * rnd()) * AU, L = rnd() * TAU; AST.add(ecl2w([r * Math.cos(L), r * Math.sin(L), gauss() * 0.12 * AU]), [0.85, 0.78, 0.66], 0.75, 1.0); }
+  // distant background sky
+  for (let i = 0; i < 6000; i++) {
+    const u = rnd() * 2 - 1, ph = rnd() * TAU, sq = Math.sqrt(1 - u * u);
+    SKY.add([sq * Math.cos(ph) * 1e3, u * 1e3, sq * Math.sin(ph) * 1e3], rnd() < 0.6 ? pick(C_YOUNG) : pick(C_OLD), 0.25 + 0.5 * rnd(), 0.7 + 1.3 * Math.pow(rnd(), 4));
+  }
+}
+
+// ====================================================================
+//  Real landmarks
+// ====================================================================
+const SPEC = { O: [0.62, 0.72, 1], B: [0.7, 0.8, 1], A: [0.88, 0.92, 1], F: [1, 0.98, 0.92], G: [1, 0.92, 0.75], K: [1, 0.76, 0.5], M: [1, 0.55, 0.35], W: [0.85, 0.9, 1] };
+const NEAR_STARS = [
+  ['Alpha Centauri', 315.73, -0.68, 4.37, 'G', 'The closest star system: three stars, including Proxima Centauri and its Earth-sized planet Proxima b. Light from here takes 4.4 years to reach us — our fastest probe would need ~70,000 years.'],
+  ["Barnard's Star", 31.01, 14.06, 5.96, 'M', 'A dim red dwarf with the fastest apparent motion across our sky of any star.'],
+  ['Wolf 359', 244.05, 56.12, 7.86, 'M', 'One of the smallest, faintest stars near us — and the site of a famous Star Trek battle.'],
+  ['Sirius', 227.23, -8.89, 8.6, 'A', 'The brightest star in our night sky, twice the Sun\'s mass, with a white-dwarf companion (Sirius B).'],
+  ['Epsilon Eridani', 195.84, -48.05, 10.5, 'K', 'A young Sun-like star with a dusty debris disk and at least one giant planet.'],
+  ['Procyon', 213.7, 13.02, 11.46, 'F', 'The “Little Dog Star”, a bright F-type star with a white-dwarf companion.'],
+  ['Tau Ceti', 173.1, -73.44, 11.9, 'G', 'A Sun-like star with several candidate planets — a classic target in the search for life.'],
+  ['Altair', 47.74, -8.91, 16.7, 'A', 'Spins so fast (once every ~9 hours) that it bulges at its equator.'],
+  ['Vega', 67.45, 19.24, 25.0, 'A', 'The Sun is drifting roughly toward this region of sky (the “solar apex”) at ~18 km/s. Vega will be our North Star in ~12,000 years.'],
+  ['Fomalhaut', 20.49, -64.91, 25.1, 'A', 'Surrounded by a spectacular ring of icy debris.'],
+  ['Arcturus', 15.12, 69.11, 36.7, 'K', 'An orange giant and the brightest star in the northern celestial hemisphere.'],
+  ['TRAPPIST-1', 69.71, -56.64, 40.7, 'M', 'A tiny red dwarf hosting seven Earth-sized planets — several in its habitable zone.'],
+  ['Aldebaran', 180.97, -20.25, 65.3, 'K', 'The orange “eye of the bull” in Taurus, 44 times wider than the Sun.'],
+];
+const FAR_OBJ = [
+  ['Pleiades', 166.57, -23.52, 444, 'B', 'neb', 'The Seven Sisters — a young cluster of hot blue stars only ~100 million years old.', 18],
+  ['Polaris', 123.28, 26.46, 433, 'F', 'star', 'The North Star, a yellow supergiant sitting almost exactly above Earth\'s North Pole.'],
+  ['Betelgeuse', 199.79, -8.96, 548, 'M', 'star', 'A red supergiant so large it would swallow Jupiter\'s orbit. It will explode as a supernova within ~100,000 years.'],
+  ['Antares', 351.95, 15.06, 550, 'M', 'star', 'The red heart of Scorpius — another enormous red supergiant.'],
+  ['Helix Nebula', 36.16, -57.12, 655, 'W', 'neb', 'The glowing shell of a dying Sun-like star — a preview of our Sun\'s fate in ~5 billion years.', 3],
+  ['Rigel', 209.24, -25.25, 860, 'B', 'star', 'A blue supergiant ~120,000× more luminous than the Sun.'],
+  ['Orion Nebula', 209.01, -19.38, 1344, 'O', 'neb', 'The nearest big stellar nursery, visible to the naked eye in Orion\'s sword. Thousands of stars are being born here right now.', 25],
+  ['Ring Nebula', 63.17, 13.98, 2283, 'W', 'neb', 'A planetary nebula — a smoke ring blown by a dying star.', 1.5],
+  ['Deneb', 84.28, 2.0, 2615, 'A', 'star', 'One of the most luminous stars known — visible from ~2,600 ly away.'],
+  ['Crab Nebula', 184.56, -5.78, 6500, 'W', 'neb', 'Wreckage of a supernova seen by astronomers in 1054 AD, with a spinning pulsar at its heart (30 rotations per second).', 11],
+  ['Pillars of Creation', 16.95, 0.79, 6500, 'O', 'neb', 'The Eagle Nebula\'s towering columns of gas and dust, made famous by Hubble and JWST.', 60],
+  ['Cygnus X-1', 71.33, 3.07, 7200, 'O', 'neb', 'The first black hole ever identified (1971) — ~21 solar masses, feeding on a blue supergiant.', 6],
+  ['Carina Nebula', 287.6, -0.63, 8500, 'O', 'neb', 'One of the largest star-forming regions in the galaxy, home to the unstable monster star Eta Carinae.', 230],
+];
+
+// Planets (a [AU], period [days], L0 at J2000 [deg], radius [km], colour, minPx)
+const PLANETS = [
+  { n: 'Mercury', a: 0.387, P: 87.969, L0: 252.25, R: 2440, c: [0.65, 0.62, 0.58], mp: 4, info: 'Smallest planet; a year here lasts only 88 Earth days.' },
+  { n: 'Venus', a: 0.723, P: 224.70, L0: 181.98, R: 6052, c: [0.96, 0.86, 0.62], mp: 5, info: 'Hottest planet (465 °C) thanks to a runaway greenhouse effect.' },
+  { n: 'Earth', a: 1.0, P: 365.256, L0: 100.46, R: 6371, c: [0.3, 0.55, 1], mp: 6, info: '' },
+  { n: 'Mars', a: 1.524, P: 686.98, L0: 355.45, R: 3390, c: [0.88, 0.42, 0.25], mp: 5, info: 'Home of Olympus Mons, the tallest volcano in the solar system.' },
+  { n: 'Jupiter', a: 5.203, P: 4332.6, L0: 34.40, R: 69911, c: [0.88, 0.76, 0.6], mp: 7, info: 'More than twice as massive as all other planets combined.' },
+  { n: 'Saturn', a: 9.537, P: 10759.2, L0: 49.94, R: 58232, c: [0.92, 0.82, 0.56], mp: 7, info: 'Its rings are 280,000 km wide but mostly only ~10 m thick.' },
+  { n: 'Uranus', a: 19.19, P: 30687, L0: 313.23, R: 25362, c: [0.62, 0.86, 0.92], mp: 6, info: 'Rolls around the Sun on its side, tilted 98°.' },
+  { n: 'Neptune', a: 30.07, P: 60190, L0: 304.88, R: 24622, c: [0.36, 0.52, 0.98], mp: 6, info: 'Winds here reach 2,100 km/h — the fastest in the solar system.' },
+];
+const R_SUN = 696000 * KM, R_EARTH = 6371 * KM, R_MOON = 1737 * KM;
+
+// ====================================================================
+//  Build everything
+// ====================================================================
+buildMilkyWay();
+const M31 = buildGalaxy({ l: 121.17, b: -21.57, d: 2.5e6, inc: 77, h: 17000, bulge: 0.25, arms: true, stars: 9000, glow: 500, imp: 40 });
+const M33 = buildGalaxy({ l: 133.61, b: -31.33, d: 2.73e6, inc: 55, h: 6500, bulge: 0.08, arms: true, stars: 2500, glow: 160, imp: 12 });
+const LMC = buildGalaxy({ l: 280.47, b: -32.89, d: 163000, inc: 35, h: 3800, bulge: 0.35, arms: false, ax: 1.5, stars: 3000, glow: 90, imp: 8 });
+const SMC = buildGalaxy({ l: 302.8, b: -44.3, d: 200000, inc: 60, h: 2000, bulge: 0.45, arms: false, ax: 1.8, stars: 1300, glow: 45, imp: 4 });
+buildLocal();
+NAMED.add([0, 0, 0], SPEC.G, 1, 2.6);
+for (const s of NEAR_STARS) NAMED.add(lbW(s[1], s[2], s[3]), SPEC[s[4]], 1, s[3] < 20 ? 3 : 2.6);
+for (const s of FAR_OBJ) {
+  const p = lbW(s[1], s[2], s[3]);
+  if (s[5] === 'star') NAMED.add(p, SPEC[s[4]], 1, 3.2);
+  else NEB.add(p, s[4] === 'O' ? [1, 0.38, 0.6] : s[4] === 'B' ? [0.6, 0.75, 1] : [0.5, 1, 0.85], 0.6, s[7] || 10);
+}
+[STARS, GLOW, DUST, NEB, IMP, LOCAL, NAMED, OORT, KUIPER, AST, SKY].forEach(l => l.upload());
+
+// Earth land-mask texture (rough continents rasterised at load)
+const LAND = [
+  [[-166,68],[-156,71.3],[-140,70],[-128,70.5],[-115,68.5],[-95,69.5],[-88,64],[-94,58.5],[-82,55],[-79,62],[-70,62],[-64,60],[-56,52],[-60,47],[-66,44.5],[-70,42],[-74,40.5],[-76,35],[-81,31],[-80,25.3],[-82,27],[-84,30],[-89,30],[-94,29.5],[-97,26],[-97,21],[-95,18.5],[-91,19],[-87,21.5],[-88,16],[-84,15],[-83,10],[-79,9],[-77,8],[-80,7.5],[-85,11],[-92,14.5],[-97,16],[-105,20],[-110,24],[-112,29],[-117,32.5],[-121,35],[-124,40],[-124,47],[-127,51],[-133,56],[-140,60],[-150,61],[-158,57],[-165,60],[-166,64]],
+  [[-73,78],[-60,82],[-30,83],[-20,80],[-18,75],[-22,70],[-32,68],[-42,60],[-48,61],[-54,67],[-58,75],[-68,77]],
+  [[-77,8],[-72,12],[-62,10.5],[-52,5],[-50,0],[-44,-2],[-35,-5],[-35,-9],[-39,-14],[-41,-22],[-48,-26],[-53,-34],[-58,-38],[-62,-39],[-65,-45],[-67,-48],[-69,-52],[-68,-55],[-72,-53],[-75,-47],[-73,-38],[-71,-30],[-70,-18],[-76,-14],[-81,-6],[-80,-2],[-78,2]],
+  [[-17,21],[-13,28],[-6,36],[10,37],[11,33],[20,31],[32,31],[34,28],[38,18],[43,12],[51,12],[51,10],[44,4],[40,-3],[39,-8],[40,-15],[35,-20],[35,-24],[32,-29],[27,-34],[20,-35],[18,-32],[14,-23],[12,-17],[13,-12],[12,-5],[9,-1],[9,4],[5,5],[-2,5],[-8,4.5],[-13,8],[-17,14]],
+  [[44,-25],[47,-25],[50,-15],[49,-12],[44,-17]],
+  [[-9,37],[-9,43],[-2,43.5],[-1,46],[-5,48],[2,51],[5,53],[8,54],[8,57],[10,59],[5,62],[10,64],[15,68],[20,70],[28,71],[40,67],[44,68],[55,69],[60,70],[70,73],[80,73],[90,76],[105,78],[113,74],[130,71],[140,72],[160,70],[170,70],[180,69],[180,65],[178,62],[170,60],[163,56],[156,51],[155,57],[150,59],[142,59],[137,54],[141,52],[140,48],[135,43],[129,41],[129,35],[126,35],[126,38],[122,40],[121,37],[122,31],[120,27],[117,23],[110,21],[108,21.5],[106,19],[109,12],[105,9],[103,10],[100,13],[100,8],[103,1.5],[101,3],[98,8],[98,16],[94,17],[92,22],[87,21],[80,15],[80,10],[77,8],[73,16],[72,21],[67,24],[61,25],[57,26],[56,24],[59,22],[56,18],[52,16],[45,13],[43,15],[39,22],[35,28],[34,31],[36,36],[30,36.5],[27,37],[26,40],[23,40],[23,37],[21,38],[19,42],[13,45.5],[12,44],[18,40],[16,38],[12,38],[15,41],[10,44],[7,43.5],[3,43],[3,42],[-1,37],[-6,36]],
+  [[-5,50],[1,51],[2,53],[-2,56],[-2,58.5],[-5,58.6],[-6,56],[-3,54],[-5,52]],
+  [[-10,52],[-6,52],[-6,55],[-8,55.3],[-10,54]],
+  [[-24,64],[-14,64.5],[-14,66],[-22,66.5]],
+  [[130,31],[132,34],[136,34],[140,35],[141,38],[142,41],[141,45],[145,44],[143,42],[140,40],[140,36],[137,37],[133,35.5],[130,33]],
+  [[114,-22],[114,-34],[118,-35],[124,-34],[132,-32],[138,-35],[141,-38],[147,-39],[150,-37],[153,-32],[153,-25],[146,-19],[145,-15],[142,-11],[141,-17],[136,-15],[137,-12],[131,-11],[127,-14],[122,-17]],
+  [[172,-35],[178,-38],[176,-41],[172,-44],[167,-46],[170,-43],[174,-40]],
+  [[95,5],[98,4],[104,-2],[106,-6],[101,-3],[96,3]],
+  [[109,2],[111,-3],[116,-4],[119,1],[117,7],[113,3]],
+  [[131,-1],[138,-2],[147,-6],[150,-10],[143,-9],[138,-8],[132,-4]],
+  [[105,-6],[114,-7],[114,-8.5],[106,-7.5]],
+  [[120,18],[122,18],[124,13],[126,7],[122,7],[120,14]],
+  [[-85,22],[-80,23],[-74,20],[-77,20],[-84,21.5]],
+  [[-180,-90],[-180,-78],[-150,-76],[-100,-73],[-75,-72],[-60,-64],[-58,-63],[-62,-70],[-45,-78],[-20,-74],[0,-70],[40,-69],[70,-67],[90,-66],[120,-66],[150,-68],[170,-71],[180,-78],[180,-90]],
+];
+const earthTex = (() => {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const x = cv.getContext('2d');
+  x.fillStyle = '#000'; x.fillRect(0, 0, 512, 256); x.fillStyle = '#fff';
+  if ('filter' in x) x.filter = 'blur(1.2px)';
+  for (const poly of LAND) { x.beginPath(); poly.forEach(([lo, la], i) => { const px = (lo + 180) / 360 * 512, py = (90 - la) / 180 * 256; i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.closePath(); x.fill(); }
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return t;
+})();
+
+// dynamic buffers
+const lineBuf = gl.createBuffer(), LMAX = 30000, lineData = new Float32Array(LMAX * 7); let ln = 0;
+const plBuf = gl.createBuffer(), plData = new Float32Array(20 * 13);
+
+// ====================================================================
+//  Simulation state (ephemerides)
+// ====================================================================
+const J2000 = Date.UTC(2000, 0, 1, 12);
+let simT = Date.now(), timeScale = 1, paused = false;
+let youLon = clamp(-new Date().getTimezoneOffset() / 60 * 15, -180, 180), youLat = 38;
+const eph = { planets: [] };
+function ephem() {
+  const d = (simT - J2000) / 86400000; eph.d = d;
+  const g = (357.529 + 0.98560028 * d) * DEG;
+  const Le = (100.464 + 0.98564736 * d) * DEG + (1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * DEG;
+  const rE = 1.00014 - 0.01671 * Math.cos(g) - 0.00014 * Math.cos(2 * g);
+  eph.Le = Le; eph.rE = rE;
+  eph.earth = ecl2w([rE * AU * Math.cos(Le), rE * AU * Math.sin(Le), 0]);
+  const Lm = (218.316 + 13.176396 * d) * DEG, F = (93.272 + 13.22935 * d) * DEG, bm = 5.128 * DEG * Math.sin(F);
+  eph.Lm = Lm; const rm = 384400 * KM;
+  eph.moonRel = ecl2w([rm * Math.cos(bm) * Math.cos(Lm), rm * Math.cos(bm) * Math.sin(Lm), rm * Math.sin(bm)]);
+  eph.moon = add(eph.earth, eph.moonRel);
+  eph.planets = PLANETS.map(pl => {
+    if (pl.n === 'Earth') return eph.earth;
+    const L = (pl.L0 + 360 / pl.P * d) * DEG; return ecl2w([pl.a * AU * Math.cos(L), pl.a * AU * Math.sin(L), 0]);
+  });
+  eph.theta = (((280.46061837 + 360.98564736629 * d) % 360) + 360) % 360 * DEG;
+  const lat = youLat * DEG, lam = youLon * DEG + eph.theta;
+  eph.youDir = eq2w([Math.cos(lat) * Math.cos(lam), Math.cos(lat) * Math.sin(lam), Math.sin(lat)]);
+  eph.you = add(eph.earth, mul(eph.youDir, R_EARTH));
+  eph.northW = eq2w([0, 0, 1]);
+  const yrs = 2023.0 + (simT - Date.UTC(2023, 0, 1)) / 3.15576e10;
+  eph.voyager = raDecW(258.3, 12.0, (159 + 3.57 * (yrs - 2023)) * AU);
+}
+const ECL_X = ecl2w([1, 0, 0]), ECL_Y = ecl2w([0, 1, 0]);
+const GAL_X = [1, 0, 0], GAL_Y = g2w([0, 1, 0]);
+
+// velocities (km/s, galactic frame)
+const CMB = lbG(264.02, 48.25, 369.82);
+const V_PEC = [11.1, 12.24, 7.25], V_LSR = [0, 230, 0];
+const V_MW = sub(sub(CMB, V_LSR), V_PEC);
+function velocities() {
+  const lat = youLat * DEG, th = eph.theta + youLon * DEG, vs = 0.46510 * Math.cos(lat);
+  const spin = eq2gal([-Math.sin(th) * vs, Math.cos(th) * vs, 0]);
+  const vm = 1.022, wob = eq2gal(ecl2eq([Math.sin(eph.Lm) * vm * 0.01215, -Math.cos(eph.Lm) * vm * 0.01215, 0]));
+  const vo = 29.7847 * Math.sqrt(2 / eph.rE - 1);
+  const orbit = eq2gal(ecl2eq([-Math.sin(eph.Le) * vo, Math.cos(eph.Le) * vo, 0]));
+  return { spin, wobble: wob, orbit, pec: V_PEC, lsr: V_LSR, mw: V_MW };
+}
+
+// ====================================================================
+//  Camera
+// ====================================================================
+const cam = { target: [...GC], dist: 4.5e5, yaw: -Math.PI / 2 + 0.35, pitch: 62 * DEG, follow: null, off: [0, 0, 0], settle: false };
+let anim = null, autoRotate = false, showLabels = true;
+const BODIES = {
+  sun: () => [0, 0, 0], earth: () => eph.earth, moon: () => eph.moon, you: () => eph.you, gc: () => GC,
+};
+PLANETS.forEach((pl, i) => { if (pl.n !== 'Earth') BODIES['p' + i] = () => eph.planets[i]; });
+const MAGNET = [ // body, max camera distance to lock on
+  ['moon', 2.2e-8], ['earth', 1.6e-5], ['p0', 2e-6], ['p1', 3e-6], ['p3', 2e-6], ['p4', 2e-5], ['p5', 2e-5], ['p6', 1.2e-5], ['p7', 1.2e-5],
+];
+const curTarget = () => cam.follow ? add(BODIES[cam.follow](), cam.off) : cam.target;
+function setFollow(key, settle = true) { const t = curTarget(); cam.follow = key; cam.off = sub(t, BODIES[key]()); cam.settle = settle; }
+function unfollow() { if (cam.follow) { cam.target = curTarget(); cam.follow = null; cam.off = [0, 0, 0]; } }
+
+function flyTo(o) {
+  const T0 = curTarget();
+  anim = { t0: performance.now(), dur: o.dur || 2600, T0, d0: cam.dist, y0: cam.yaw, p0: cam.pitch, follow: o.follow || null, T1: o.target || null, d1: clamp(o.dist, MIN_D, MAX_D), y1: o.yaw ?? cam.yaw, p1: o.pitch ?? cam.pitch, done: o.done };
+  let dy = anim.y1 - anim.y0; dy = ((dy + Math.PI) % TAU + TAU) % TAU - Math.PI; anim.y1 = anim.y0 + dy;
+  cam.follow = null; cam.target = T0; cam.off = [0, 0, 0];
+}
+function stepAnim(now) {
+  const a = anim; const t = Math.min(1, (now - a.t0) / a.dur); const s = t * t * (3 - 2 * t);
+  const T1 = a.follow ? BODIES[a.follow]() : a.T1;
+  const sep = len(sub(T1, a.T0));
+  const D = Math.max(a.d0, a.d1, sep * 1.25);
+  const l0 = Math.log(a.d0), l1 = Math.log(a.d1), lD = Math.log(D);
+  const outL = lD - l0, inL = lD - l1, tot = outL + inL;
+  let d, u;
+  if (tot < 0.4) { d = Math.exp(l0 + (l1 - l0) * s); u = s; }
+  else {
+    const uPeak = outL < 1e-6 ? 0 : inL < 1e-6 ? 1 : 0.5;
+    const lam = s * tot;
+    if (lam < outL) { d = Math.exp(l0 + lam); u = uPeak * (d - a.d0) / (D - a.d0); }
+    else { d = Math.exp(lD - (lam - outL)); u = inL < 1e-6 ? 1 : uPeak + (1 - uPeak) * (D - d) / (D - a.d1); }
+  }
+  u = clamp(u, 0, 1);
+  cam.target = lerp3(a.T0, T1, u); cam.dist = d;
+  cam.yaw = a.y0 + (a.y1 - a.y0) * s; cam.pitch = a.p0 + (a.p1 - a.p0) * s;
+  if (t >= 1) { anim = null; cam.dist = a.d1; if (a.follow) { cam.follow = a.follow; cam.off = [0, 0, 0]; cam.settle = false; } else cam.target = T1; if (a.done) a.done(); }
+}
+
+// ====================================================================
+//  Views / destinations
+// ====================================================================
+// camera angles that look at the ecliptic (solar-system plane) from `tilt` degrees off its pole
+function eclView(tilt) {
+  const ez = ecl2w([0, 0, 1]), up = [0, 1, 0];
+  const eUp = norm(sub(up, mul(ez, dot(up, ez))));
+  const off = norm(add(mul(ez, Math.cos(tilt * DEG)), mul(eUp, Math.sin(tilt * DEG))));
+  return { yaw: Math.atan2(off[0], off[2]), pitch: clamp(Math.asin(off[1]), -89 * DEG, 89 * DEG) };
+}
+const EV_SOLAR = eclView(35), EV_INNER = eclView(30), EV_EARTH = eclView(45);
+const M31dir = norm(sub(M31, GC));
+const VIEWS = {
+  galaxy: { target: GC, dist: 1.15e5, pitch: 58 * DEG, yaw: -Math.PI / 2 + 0.35, msg: 'The Milky Way — ~100,000 light-years across, 100–400 billion stars' },
+  center: { target: GC, dist: 9000, pitch: 22 * DEG, msg: 'Sagittarius A*: a 4.3 million-solar-mass black hole hides in the glowing core' },
+  arm: { follow: 'sun', dist: 7000, pitch: 48 * DEG, msg: 'We live in the Orion Spur, a minor arm between the Sagittarius and Perseus arms' },
+  nbhd: { follow: 'sun', dist: 32, pitch: 24 * DEG, msg: 'Our stellar neighborhood: ~2,500 stars within 60 light-years, most of them dim red dwarfs' },
+  oort: { follow: 'sun', dist: 3.5, pitch: 25 * DEG, msg: 'The Oort Cloud: trillions of icy bodies reaching ~1.5 light-years out — still the Sun\'s domain' },
+  solar: { follow: 'sun', dist: 8e-4, pitch: EV_SOLAR.pitch, yaw: EV_SOLAR.yaw, msg: 'The Solar System. Note how its plane is tilted ~60° to the galaxy\'s disk' },
+  inner: { follow: 'sun', dist: 5e-5, pitch: EV_INNER.pitch, yaw: EV_INNER.yaw, msg: 'The inner planets — Earth is the blue one, 8.3 light-minutes from the Sun' },
+  earth: { follow: 'earth', dist: 1.0e-7, pitch: EV_EARTH.pitch, yaw: EV_EARTH.yaw, msg: 'Earth and the Moon, 384,400 km (1.3 light-seconds) apart' },
+  you: { follow: 'earth', dist: 2.6e-9 * 2.2, pitch: 18 * DEG, msg: 'That orange dot is (roughly) you — set your latitude in the 🚀 speed panel' },
+  local: { target: lerp3(GC, M31, 0.5), dist: 2.9e6, pitch: 24 * DEG, yaw: Math.atan2(-M31dir[2], M31dir[0]), msg: 'The Local Group: the Milky Way, Andromeda, Triangulum and ~80 small galaxies' },
+};
+function youAngles() { const d = norm(sub(eph.you, eph.earth)); return { yaw: Math.atan2(d[0], d[2]), pitch: clamp(Math.asin(d[1]) * 0.6 + 8 * DEG, -80 * DEG, 80 * DEG) }; }
+function viewParams(key) {
+  const v = VIEWS[key]; const o = { target: v.target, follow: v.follow, dist: v.dist, pitch: v.pitch, yaw: v.yaw };
+  if (key === 'you') Object.assign(o, youAngles());
+  if (key === 'local') o.dist = Math.max(2.4e6, 2.1e6 / (Math.tan(vfov / 2) * W / H));
+  return o;
+}
+function go(key, extra = {}) {
+  const v = VIEWS[key]; if (!v) return;
+  hideCard();
+  flyTo(Object.assign(viewParams(key), { dur: extra.dur || 2800 }, extra));
+  if (v.msg) toast(v.msg, 5200);
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.k === key));
+}
+const CHIPS = [['earthTour', '📍 Find Earth', true], ['galaxy', '🌌 Milky Way'], ['center', '🕳️ Black hole'], ['arm', '🌀 Our arm'], ['nbhd', '✨ Neighbors'], ['oort', '☄️ Oort Cloud'], ['solar', '☀️ Solar System'], ['inner', '🪐 Inner planets'], ['earth', '🌍 Earth & Moon'], ['you', '🧍 You'], ['local', '🌐 Local Group']];
+const chipsEl = $('#chips');
+for (const [k, t, hl] of CHIPS) {
+  const b = document.createElement('button'); b.className = 'chip' + (hl ? ' hl' : ''); b.textContent = t; b.dataset.k = k;
+  b.onclick = () => { if (k === 'earthTour') earthTour(); else go(k); };
+  chipsEl.appendChild(b);
+}
+function earthTour() {
+  // a "Powers of Ten" style dive: galaxy → arm → solar system → Earth
+  hideCard();
+  const steps = [['arm', 3000], ['nbhd', 2600], ['solar', 2800], ['earth', 3200]];
+  let i = 0;
+  const next = () => { if (i >= steps.length) return; const [k, d] = steps[i++]; go(k, { dur: d, done: () => setTimeout(next, 450) }); };
+  next();
+}
+
+// ====================================================================
+//  Labels
+// ====================================================================
+const labelsEl = $('#labels');
+const LABELS = [];
+function label(o) {
+  const el = document.createElement('div'); el.className = 'lbl ' + (o.cls || ''); el.innerHTML = '<span class="d"></span><span></span>';
+  el.lastChild.textContent = o.name; el.style.opacity = 0;
+  if (o.info || o.fly) el.onclick = e => { e.stopPropagation(); showCard(o); };
+  labelsEl.appendChild(el); o.el = el; o.vis = false; LABELS.push(o); return o;
+}
+const posOf = o => typeof o.pos === 'function' ? o.pos() : o.pos;
+function lyText(ly) {
+  if (ly < 0.05) { const km = ly * LY_KM; if (km < 2e6) return Math.round(km).toLocaleString() + ' km'; return (ly / AU).toFixed(ly / AU < 10 ? 2 : 1) + ' AU'; }
+  if (ly < 10) return ly.toFixed(2) + ' light-years';
+  if (ly < 1e6) return Math.round(ly).toLocaleString() + ' light-years';
+  return (ly / 1e6).toFixed(2) + ' million light-years';
+}
+function lightAgo(ly) {
+  if (ly < 1) return '';
+  const y = Math.round(ly); const yr = new Date(simT).getUTCFullYear() - y;
+  let era = '';
+  if (ly < 80) era = 'within a human lifetime';
+  else if (ly < 400) era = yr > 1600 ? 'around the year ' + yr : 'around ' + yr + ' AD';
+  else if (ly < 700) era = 'around the Renaissance (~' + yr + ' AD)';
+  else if (ly < 1100) era = 'around the Viking age';
+  else if (ly < 1700) era = 'during the early Middle Ages';
+  else if (ly < 2200) era = 'around the Roman Empire';
+  else if (ly < 3000) era = 'around the time of Ancient Greece';
+  else if (ly < 5500) era = 'around the building of the pyramids';
+  else if (ly < 12000) era = 'during the Stone Age, as farming began';
+  else if (ly < 40000) era = 'during the last Ice Age';
+  else if (ly < 400000) era = 'when early Homo sapiens walked the Earth';
+  else era = 'before the first humans existed';
+  return `The light we see left it ${y.toLocaleString()} years ago — ${era}.`;
+}
+// galaxy scale
+label({ name: '📍 You are here', cls: 'here', pos: [0, 0, 0], range: [60, 2.5e5], info: 'Our Sun — and you — orbit ~26,700 light-years from the galactic centre, about halfway out, in a quiet minor arm called the Orion Spur. Tap Fly here, or use 📍 Find Earth.', fly: { follow: 'sun', dist: 6000, pitch: 45 * DEG }, title: 'You are here' });
+label({ name: 'Sagittarius A*', cls: 'big galx', pos: GC, range: [600, 4e5], title: 'Sagittarius A* — central black hole', info: 'A supermassive black hole of 4.3 million Suns, imaged by the Event Horizon Telescope in 2022. Stars near it whip around at up to 8,000 km/s. Everything in the galaxy, including us, orbits it.', fly: { target: GC, dist: 3500, pitch: 20 * DEG } });
+label({ name: 'Galactic bar', cls: 'arm', pos: barW(9500, 0, 0), range: [1.5e4, 3e5] });
+[[ARMS[0], 36500], [ARMS[1], 24500], [ARMS[2], 20000], [ARMS[3], 47000]].forEach(([a, r]) => label({ name: a.name, cls: 'arm', pos: gcW(r, armPhi(a, r), 0), range: [1.6e4, 3.5e5] }));
+label({ name: 'Orion Spur', cls: 'arm', pos: gcW(28600, Math.PI + 0.27, 0), range: [2500, 1.2e5] });
+for (const r of [10000, 20000, 30000, 40000, 50000]) label({ name: (r / 1000) + 'k ly', cls: 'ring', pos: gcW(r, -Math.PI / 2 + 0.25, 0), range: [3e4, 4e5] });
+label({ name: 'Sun\'s orbit (230 million years)', cls: 'ring', pos: gcW(R0, Math.PI / 2 + 0.5, 0), range: [3e4, 3e5] });
+// local group
+label({ name: 'Milky Way', cls: 'big galx', pos: GC, range: [4e5, 1e8], info: 'Our home galaxy, seen from the outside.', fly: VIEWS.galaxy, title: 'The Milky Way' });
+label({ name: 'Andromeda (M31)', cls: 'big galx', pos: M31, range: [3e5, 1e8], title: 'Andromeda Galaxy', info: 'Our big neighbor, ~1 trillion stars, 2.5 million light-years away — the most distant thing you can see with the naked eye. It is approaching at 110 km/s and will merge with the Milky Way in ~4.5 billion years, forming “Milkomeda”.', fly: { target: M31, dist: 2.6e5, pitch: 30 * DEG } });
+label({ name: 'Triangulum (M33)', cls: 'galx', pos: M33, range: [5e5, 1e8], title: 'Triangulum Galaxy', info: 'The third-largest member of the Local Group, ~2.7 million light-years away.', fly: { target: M33, dist: 1.2e5, pitch: 30 * DEG } });
+label({ name: 'Large Magellanic Cloud', cls: 'galx', pos: LMC, range: [6e4, 3e6], title: 'Large Magellanic Cloud', info: 'A satellite galaxy 163,000 ly away, visible from the Southern Hemisphere. In 1987 a supernova here was visible to the naked eye.', fly: { target: LMC, dist: 4e4, pitch: 35 * DEG } });
+label({ name: 'Small Magellanic Cloud', cls: 'galx', pos: SMC, range: [8e4, 3e6], title: 'Small Magellanic Cloud', info: 'A dwarf satellite galaxy ~200,000 ly away, being slowly torn apart by the Milky Way and its larger sibling.', fly: { target: SMC, dist: 2.5e4, pitch: 35 * DEG } });
+// neighborhood
+for (const s of FAR_OBJ) { const p = lbW(s[1], s[2], s[3]); label({ name: s[0], cls: s[5] === 'neb' ? 'neb' : 'star', pos: p, range: [s[3] * 0.25, s[3] * 9], info: s[6], fly: { target: p, dist: s[5] === 'neb' ? 60 : 12 } }); }
+for (const s of NEAR_STARS) { const p = lbW(s[1], s[2], s[3]); label({ name: s[0], cls: 'star', pos: p, range: [s[3] * 0.4, s[3] * 14], info: s[5], fly: { target: p, dist: 0.6 } }); }
+// solar system
+label({ name: 'Sun', cls: 'planet', pos: [0, 0, 0], range: [2e-6, 60], info: 'Our star: 1.4 million km wide, 4.6 billion years old, holding 99.86% of the Solar System\'s mass.', fly: VIEWS.solar, title: 'The Sun' });
+label({ name: 'Oort Cloud', cls: 'small', pos: mul(norm([1, 0.4, 0.6]), 0.9), range: [0.4, 25], info: 'A vast, invisible sphere of icy bodies that extends up to ~1.5 light-years. Long-period comets fall in from here. No spacecraft has reached it yet.', fly: VIEWS.oort });
+label({ name: 'Kuiper Belt', cls: 'small', pos: ecl2w([42 * AU, 0, 0]), range: [8e-5, 6e-3], info: 'A donut of icy worlds beyond Neptune — home to Pluto, Arrokoth and many dwarf planets.', fly: { follow: 'sun', dist: 1.1e-3 } });
+label({ name: 'Asteroid Belt', cls: 'small', pos: ecl2w([-2.0 * AU, 1.8 * AU, 0]), range: [1.2e-5, 4e-4], info: 'Millions of rocky bodies between Mars and Jupiter. Despite movies, they are so spread out that spacecraft pass through without dodging.', fly: VIEWS.inner });
+label({ name: 'Voyager 1', cls: 'small', pos: () => eph.voyager, range: [4e-4, 0.06], info: 'Launched 1977, now the most distant human-made object — around this time (late 2026) it reaches one light-day from Earth. Moving at 17 km/s, it would need ~75,000 years to reach Alpha Centauri.', fly: { follow: 'sun', dist: 9e-3 }, title: 'Voyager 1' });
+PLANETS.forEach((pl, i) => {
+  if (pl.n === 'Earth') return;
+  label({ name: pl.n, cls: 'planet', pos: () => eph.planets[i], range: [Math.max(pl.R * KM * 6, 1e-9), pl.a * AU * 230], info: pl.info, fly: { follow: 'p' + i, dist: pl.R * KM * 14, pitch: 15 * DEG } });
+});
+label({ name: 'Earth', cls: 'planet big', pos: () => eph.earth, range: [1.6e-8, 0.012], title: 'Earth', info: 'Home — the only place in the universe known to harbor life. 12,742 km across, orbiting at 29.8 km/s.', fly: VIEWS.earth });
+label({ name: 'Moon', cls: 'planet', pos: () => eph.moon, range: [5e-9, 3e-6], info: 'Earth\'s companion, 3,474 km across. It drifts 3.8 cm farther from us every year.', fly: { follow: 'moon', dist: R_MOON * 14, pitch: 10 * DEG } });
+label({ name: 'You (approx.)', cls: 'you', pos: () => eph.you, range: [MIN_D * 0.5, 4e-8], info: 'Roughly where you are, guessed from your time zone. Change your latitude in the 🚀 speed panel. Speed up time (⏱ button) to watch Earth spin you around.', fly: VIEWS.you, title: 'You (approximately)', occl: true });
+const arrowLbl = $('#arrowLbl'), arrowLbl2 = $('#arrowLbl2');
+
+// ====================================================================
+//  Info card & toast
+// ====================================================================
+let cardObj = null;
+function showCard(o) {
+  cardObj = o;
+  $('#cardT').textContent = o.title || o.name;
+  const p = posOf(o); const dE = len(sub(p, eph.earth));
+  $('#cardS').textContent = dE > 1e-7 ? 'Distance from Earth: ' + lyText(dE) : '';
+  $('#cardP').textContent = (o.info || '') + (dE >= 1 ? ' ' + lightAgo(dE) : '');
+  $('#cardGo').classList.toggle('hidden', !o.fly);
+  $('#card').classList.remove('hidden');
+}
+function hideCard() { $('#card').classList.add('hidden'); cardObj = null; }
+$('#cardX').onclick = hideCard;
+$('#cardGo').onclick = () => { if (!cardObj) return; const f = cardObj.fly; hideCard(); flyTo(Object.assign({ dur: 2800 }, f)); };
+let toastTimer = 0;
+function toast(msg, ms = 3500) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms); }
+
+// ====================================================================
+//  Input
+// ====================================================================
+const ptrs = new Map(); let pinch = null, lastTap = 0, moved = 0;
+const zq = { lf: 0, sx: 0, sy: 0 };
+let W = 1, H = 1, vfov = 50 * DEG, camS = [1, 0, 0], camU = [0, 1, 0], camF = [0, 0, -1], eye = [0, 0, 1];
+function screenToPlane(sx, sy) {
+  const nx = sx / W * 2 - 1, ny = 1 - sy / H * 2, hh = cam.dist * Math.tan(vfov / 2), hw = hh * W / H;
+  return add(add(curTarget(), mul(camS, nx * hw)), mul(camU, ny * hh));
+}
+function zoomAt(f, sx, sy) {
+  const nd = clamp(cam.dist * f, MIN_D, MAX_D), k = nd / cam.dist;
+  if (sx !== undefined && Math.abs(k - 1) > 1e-9) {
+    const P = screenToPlane(sx, sy), T = curTarget(), nT = add(P, mul(sub(T, P), k));
+    if (cam.follow) { cam.off = add(cam.off, sub(nT, T)); cam.settle = false; } else cam.target = nT;
+  }
+  cam.dist = nd;
+}
+function pan(dx, dy) {
+  const wpp = 2 * cam.dist * Math.tan(vfov / 2) / H;
+  const d = add(mul(camS, -dx * wpp), mul(camU, dy * wpp));
+  if (cam.follow) { cam.off = add(cam.off, d); cam.settle = false; if (len(cam.off) > cam.dist * 2.5) unfollow(); }
+  else cam.target = add(cam.target, d);
+}
+function smoothZoom(f, sx = W / 2, sy = H / 2) { zq.lf += Math.log(f); zq.sx = sx; zq.sy = sy; }
+const pinchState = () => { const [a, b] = [...ptrs.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, a: Math.atan2(b.y - a.y, b.x - a.x) }; };
+function relXY(e) { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId); const [x, y] = relXY(e);
+  ptrs.set(e.pointerId, { x, y, b: e.button, mod: e.shiftKey || e.ctrlKey || e.metaKey });
+  anim = null; autoRotateOff(); hideIntro();
+  if (ptrs.size === 1) moved = 0;
+  if (ptrs.size === 2) pinch = pinchState();
+});
+canvas.addEventListener('pointermove', e => {
+  const p = ptrs.get(e.pointerId); if (!p) return;
+  const [x, y] = relXY(e); const dx = x - p.x, dy = y - p.y; p.x = x; p.y = y; moved += Math.abs(dx) + Math.abs(dy);
+  if (ptrs.size === 1) {
+    if (p.b === 2 || p.b === 1 || p.mod) pan(dx, dy);
+    else { cam.yaw -= dx * 0.006; cam.pitch = clamp(cam.pitch + dy * 0.005, -89 * DEG, 89.5 * DEG); }
+  } else if (ptrs.size === 2 && pinch) {
+    const s = pinchState();
+    zoomAt(pinch.d / s.d, s.cx, s.cy);
+    pan(s.cx - pinch.cx, s.cy - pinch.cy);
+    let da = s.a - pinch.a; if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU; cam.yaw += da;
+    pinch = s;
+  }
+});
+function endPtr(e) {
+  const p = ptrs.get(e.pointerId); ptrs.delete(e.pointerId);
+  if (ptrs.size < 2) pinch = null;
+  if (p && ptrs.size === 0 && moved < 8 && e.type === 'pointerup') {
+    const now = performance.now();
+    if (now - lastTap < 320) { smoothZoom(0.3, p.x, p.y); lastTap = 0; } else lastTap = now;
+  }
+}
+canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('wheel', e => { e.preventDefault(); anim = null; const [x, y] = relXY(e); const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY; smoothZoom(Math.exp(clamp(dy, -300, 300) * 0.0022), x, y); }, { passive: false });
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === '+' || e.key === '=') smoothZoom(0.5); else if (e.key === '-') smoothZoom(2);
+  else if (e.key === 'ArrowLeft') cam.yaw += 0.08; else if (e.key === 'ArrowRight') cam.yaw -= 0.08;
+  else if (e.key === 'ArrowUp') cam.pitch = clamp(cam.pitch + 0.06, -89 * DEG, 89.5 * DEG); else if (e.key === 'ArrowDown') cam.pitch = clamp(cam.pitch - 0.06, -89 * DEG, 89.5 * DEG);
+});
+$('#zin').onclick = () => { anim = null; smoothZoom(0.4); };
+$('#zout').onclick = () => { anim = null; smoothZoom(2.5); };
+const tiltEl = $('#tilt');
+tiltEl.addEventListener('input', () => { anim = null; cam.pitch = clamp(+tiltEl.value, -89, 89.5) * DEG; });
+$('#lblBtn').onclick = () => { showLabels = !showLabels; $('#lblBtn').classList.toggle('off', !showLabels); labelsEl.style.display = showLabels ? '' : 'none'; };
+function autoRotateOff() { autoRotate = false; $('#spinBtn').classList.add('off'); }
+$('#spinBtn').classList.add('off');
+$('#spinBtn').onclick = () => { autoRotate = !autoRotate; $('#spinBtn').classList.toggle('off', !autoRotate); };
+$('#helpBtn').onclick = () => { $('#intro').classList.remove('hidden'); };
+function hideIntro() { $('#intro').classList.add('hidden'); }
+$('#introGo').onclick = () => { hideIntro(); };
+$('#introEarth').onclick = () => { hideIntro(); earthTour(); };
+$('#intro').addEventListener('click', e => { if (e.target.id === 'intro') hideIntro(); });
+
+// time controls
+const TIME_STEPS = [[1, 'Real time'], [600, '10 min / s'], [3600, '1 hour / s'], [86400, '1 day / s'], [86400 * 7, '1 week / s'], [86400 * 30, '1 month / s'], [86400 * 365.25, '1 year / s'], [0, 'Paused']];
+let timeIdx = 0;
+function setTime(i) { timeIdx = i; const [s, t] = TIME_STEPS[i]; paused = s === 0; if (!paused) timeScale = s; $('#timeIcon').textContent = paused ? '⏸' : s === 1 ? '▶' : '⏩'; updateTimeTxt(); }
+function updateTimeTxt() {
+  const dt = new Date(simT); const live = timeIdx === 0 && Math.abs(simT - Date.now()) < 5000;
+  const ds = dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) + ' ' + dt.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  $('#timeTxt').textContent = (live ? 'Now · ' : ds + ' · ') + TIME_STEPS[timeIdx][1];
+}
+$('#timeBtn').onclick = () => { const n = (timeIdx + 1) % TIME_STEPS.length; if (n === 0) simT = Date.now(); setTime(n); toast('⏱ Time: ' + TIME_STEPS[n][1] + (n === 0 ? ' (reset to now)' : ''), 2200); };
+
+// ====================================================================
+//  Speed panel
+// ====================================================================
+const MOTIONS = [
+  { id: 'spin', emoji: '🌍', name: "Earth's spin", color: '#5ec8ff', anchor: () => eph.you, view: { follow: 'earth', dist: 6.2e-9, pitch: 15 * DEG }, time: 2, extra: true,
+    desc: 'Earth turns once every 23 h 56 min. At the equator that\'s 1,670 km/h — faster than the speed of sound. The closer you are to a pole, the slower you go.' },
+  { id: 'wobble', emoji: '🌙', name: 'Earth–Moon dance', color: '#c7b8ff', anchor: () => eph.earth, view: { follow: 'earth', dist: 1.7e-7, pitch: 40 * DEG }, time: 3,
+    desc: 'The Moon (moving at 1.02 km/s) doesn\'t orbit Earth\'s centre: both circle a shared balance point 4,670 km from Earth\'s centre — inside Earth! That swings you around a small loop every 27.3 days at almost exactly Usain Bolt\'s top sprint speed.' },
+  { id: 'orbit', emoji: '☀️', name: 'Orbit around the Sun', color: '#ffd166', anchor: () => eph.earth, view: { follow: 'sun', dist: 7e-5, pitch: 45 * DEG }, time: 5,
+    desc: 'One 940-million-km lap per year. You cross Earth\'s own width every 7 minutes. Fastest in early January (closest to the Sun), slowest in early July.' },
+  { id: 'pec', emoji: '✨', name: 'Sun among its neighbors', color: '#7dffb2', anchor: () => [0, 0, 0], view: { follow: 'sun', dist: 38, pitch: 22 * DEG }, time: 0,
+    desc: 'The Sun drifts relative to nearby stars toward the constellation Hercules, near Vega (the “solar apex”), while bobbing up and down through the galactic disk every ~30–40 million years.' },
+  { id: 'lsr', emoji: '🌀', name: 'Orbit around the black hole', color: '#ff8fc8', anchor: () => [0, 0, 0], view: { target: GC, dist: 1.05e5, pitch: 72 * DEG }, time: 0,
+    desc: 'The whole neighborhood circles Sagittarius A* once every ~230 million years — a “galactic year”. One galactic year ago the first dinosaurs were appearing. Earth is only ~20 galactic years old.' },
+  { id: 'mw', emoji: '🌌', name: 'Milky Way through the cosmos', color: '#ff9f6e', anchor: () => GC, view: () => viewParams('local'), time: 0,
+    desc: 'Our galaxy and its neighbors are falling toward the Great Attractor and Shapley Supercluster, pulled by the gravity of millions of galaxies. Separately, Andromeda is closing in at 110 km/s.' },
+];
+let units = 'kms', motionFocus = null, odoKm = 0;
+const enabled = Object.fromEntries(MOTIONS.map(m => [m.id, true]));
+const UNIT = { kms: [1, 'km/s'], kmh: [3600, 'km/h'], mph: [2236.936, 'mph'] };
+function fmtV(v) { const [f, u] = UNIT[units]; const x = v * f; const d = x < 0.1 ? 3 : x < 10 ? 2 : x < 100 ? 1 : 0; return x.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d }) + ' ' + u; }
+const motEl = $('#motions');
+for (const m of MOTIONS) {
+  const d = document.createElement('div'); d.className = 'mot'; d.style.setProperty('--c', m.color);
+  d.innerHTML = `<div class="mot-top"><input type="checkbox" checked aria-label="Include ${m.name}"><div class="mot-name">${m.emoji} ${m.name}</div><div class="mot-v" id="v-${m.id}">—</div><button class="eye">👁 Show</button></div><div class="bar"><i id="b-${m.id}"></i></div><div class="mot-desc">${m.desc}</div>` +
+    (m.extra ? `<div class="mot-extra"><span>Your latitude</span><input type="range" min="0" max="90" step="1" value="${youLat}" id="latIn"><b id="latTxt">${youLat}°</b></div>` : '');
+  d.querySelector('input[type=checkbox]').onchange = e => { enabled[m.id] = e.target.checked; };
+  d.querySelector('.eye').onclick = () => showMotion(m);
+  motEl.appendChild(d);
+}
+$('#latIn').oninput = e => { youLat = +e.target.value; $('#latTxt').textContent = youLat + '°'; };
+document.querySelectorAll('#units button').forEach(b => b.onclick = () => { units = b.dataset.u; document.querySelectorAll('#units button').forEach(x => x.classList.toggle('on', x === b)); });
+const speedEl = $('#speed');
+const isMobile = () => W <= 640;
+$('#speedBtn').onclick = () => { speedEl.classList.add('open'); speedEl.classList.remove('min'); hideCard(); hideIntro(); };
+$('#spClose').onclick = () => { speedEl.classList.remove('open'); motionFocus = null; };
+$('#spMinBtn').onclick = () => speedEl.classList.add('min');
+$('#spBack').onclick = () => speedEl.classList.remove('min');
+function showMotion(m) {
+  motionFocus = m.id;
+  const tsIdx = m.time; if (tsIdx !== undefined) { if (tsIdx === 0) { simT = Date.now(); setTime(0); } else setTime(tsIdx); }
+  let yaw;
+  if (m.id === 'spin') { const dir = sub(eph.you, eph.earth); yaw = Math.atan2(dir[0], dir[2]) + 0.5; }
+  flyTo(Object.assign({ dur: 2800, yaw }, typeof m.view === 'function' ? m.view() : m.view));
+  if (isMobile()) speedEl.classList.add('min');
+  $('#spMinTxt').innerHTML = `${m.emoji} ${m.name}: <b id="spMinV" style="color:${m.color}"></b>`;
+  toast(m.emoji + ' ' + m.name + (tsIdx > 0 ? ' — time sped up to ' + TIME_STEPS[tsIdx][1] : ''), 3500);
+}
+const COMPARE = [
+  ['🏃', v => `Usain Bolt's top speed is 12.4 m/s (44.7 km/h) — the same as Earth's wobble around the Earth–Moon balance point.`],
+  ['✈️', v => `A jet airliner (250 m/s) is slower than Earth's spin at the equator (465 m/s).`],
+  ['🛰️', v => `The ISS orbits at 7.7 km/s. Earth carries it around the Sun ~4× faster than that.`],
+  ['🌍', v => `At your total speed you'd cross from New York to London (5,570 km) in ${(5570 / v).toFixed(0)} seconds.`],
+  ['🌙', v => `…and reach the Moon in ${(384400 / v / 60).toFixed(0)} minutes.`],
+  ['💡', v => `Yet light is still ${Math.round(299792 / v).toLocaleString()}× faster. At this speed, reaching Alpha Centauri would take ~${Math.round(4.37 * 299792 / v).toLocaleString()} years.`],
+  ['🎂', v => `Every year you travel about ${(v * 3.15576e7 / 1e9).toFixed(1)} billion km — roughly ${(v * 3.15576e7 / LY_KM * 1000).toFixed(1)} thousandths of a light-year — without feeling a thing.`],
+];
+const cmpEl = $('#compare');
+const cmpRows = COMPARE.map(c => { const d = document.createElement('div'); d.className = 'cmp'; d.innerHTML = `<span class="e">${c[0]}</span><span></span>`; cmpEl.appendChild(d); return d.lastChild; });
+const vecCv = $('#vecCanvas'), vctx = vecCv.getContext('2d');
+let lastVel = null;
+function updateSpeedPanel(dtReal) {
+  const vel = velocities(); lastVel = vel;
+  let tot = [0, 0, 0], naive = 0;
+  for (const m of MOTIONS) {
+    const v = len(vel[m.id]);
+    if (enabled[m.id]) { tot = add(tot, vel[m.id]); naive += v; }
+    m.v = v;
+  }
+  const allTot = len(add(add(add(add(add(vel.spin, vel.wobble), vel.orbit), vel.pec), vel.lsr), vel.mw));
+  odoKm += allTot * dtReal;
+  if (!speedEl.classList.contains('open')) return;
+  for (const m of MOTIONS) {
+    $('#v-' + m.id).textContent = fmtV(m.v);
+    $('#b-' + m.id).style.width = clamp((Math.log10(m.v) + 2.2) / 5.2 * 100, 2, 100) + '%';
+  }
+  const tl = len(tot);
+  const [f, u] = UNIT[units];
+  $('#heroNum').textContent = Math.round(allTot * f).toLocaleString(); $('#heroUnit').textContent = u;
+  $('#odo').textContent = Math.round(odoKm).toLocaleString() + ' km';
+  $('#odoCmp').textContent = odoKm < 40075 ? `${(odoKm / 40075 * 100).toFixed(0)}% of the way around Earth` : odoKm < 384400 ? `${(odoKm / 40075).toFixed(1)}× around Earth · ${(odoKm / 384400 * 100).toFixed(0)}% of the way to the Moon` : `${(odoKm / 384400).toFixed(2)}× the distance to the Moon`;
+  $('#sumNaive').textContent = fmtV(naive); $('#sumVec').textContent = fmtV(tl);
+  const mv = $('#spMinV'); if (mv && motionFocus) mv.textContent = fmtV(MOTIONS.find(m => m.id === motionFocus).v);
+  cmpRows.forEach((el, i) => el.textContent = COMPARE[i][1](allTot));
+  drawVectors(vel, tot);
+}
+function drawVectors(vel, tot) {
+  const r = vecCv.getBoundingClientRect(); if (r.width < 10) return;
+  const w = Math.round(r.width * DPR), h = Math.round(r.height * DPR);
+  if (vecCv.width !== w || vecCv.height !== h) { vecCv.width = w; vecCv.height = h; }
+  const c = vctx; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, r.width, r.height);
+  const list = MOTIONS.filter(m => enabled[m.id]);
+  if (!list.length) return;
+  let e1 = len(tot) > 1 ? norm(tot) : norm(vel.lsr);
+  let best = null, bl = 0;
+  for (const m of list) { const v = vel[m.id]; const pp = sub(v, mul(e1, dot(v, e1))); const l = len(pp); if (l > bl) { bl = l; best = pp; } }
+  const e2 = best && bl > 1e-6 ? norm(best) : norm(cross(e1, [0, 0, 1]));
+  const pts = [[0, 0]]; let cx = 0, cy = 0;
+  for (const m of list) { const v = vel[m.id]; cx += dot(v, e1); cy += dot(v, e2); pts.push([cx, cy]); }
+  let minx = 0, maxx = 0, miny = 0, maxy = 0; for (const [x, y] of pts) { minx = Math.min(minx, x); maxx = Math.max(maxx, x); miny = Math.min(miny, y); maxy = Math.max(maxy, y); }
+  const pad = 26, sc = Math.min((r.width - pad * 2) / Math.max(maxx - minx, 1), (r.height - pad * 2) / Math.max(maxy - miny, 1));
+  const ox = pad + (r.width - pad * 2 - (maxx - minx) * sc) / 2 - minx * sc, oy = r.height - pad - (r.height - pad * 2 - (maxy - miny) * sc) / 2 + miny * sc;
+  const P = ([x, y]) => [ox + x * sc, oy - y * sc];
+  const arrowTo = (a, b, col, wdt, dash) => {
+    const [x0, y0] = P(a), [x1, y1] = P(b); const L = Math.hypot(x1 - x0, y1 - y0); if (L < 0.5) return;
+    c.strokeStyle = col; c.fillStyle = col; c.lineWidth = wdt; c.setLineDash(dash || []);
+    c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.setLineDash([]);
+    const ux = (x1 - x0) / L, uy = (y1 - y0) / L, hs = Math.min(10, L * 0.4);
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - ux * hs - uy * hs * 0.5, y1 - uy * hs + ux * hs * 0.5); c.lineTo(x1 - ux * hs + uy * hs * 0.5, y1 - uy * hs - ux * hs * 0.5); c.closePath(); c.fill();
+  };
+  list.forEach((m, i) => arrowTo(pts[i], pts[i + 1], m.color, 3));
+  arrowTo([0, 0], pts[pts.length - 1], '#ffffff', 2, [6, 5]);
+  c.font = '600 12px system-ui, sans-serif'; c.fillStyle = '#fff';
+  const [ex, ey] = P(pts[pts.length - 1]); const [sx0, sy0] = P([0, 0]);
+  c.textAlign = 'center'; c.fillText('Total ' + fmtV(len(tot)), (ex + sx0) / 2, Math.min(r.height - 6, Math.max(14, (ey + sy0) / 2 - 8)));
+  c.fillStyle = '#9ea8cf'; c.textAlign = 'left'; c.fillText('● start', sx0 + 6, sy0 + 4);
+  list.forEach((m, i) => { if (m.v < 50) return; const [a, b] = [P(pts[i]), P(pts[i + 1])]; c.fillStyle = m.color; c.fillText(m.emoji + ' ' + Math.round(m.v), (a[0] + b[0]) / 2 + 6, (a[1] + b[1]) / 2 - 4); });
+}
+
+// ====================================================================
+//  Rendering
+// ====================================================================
+let VP = new Float64Array(16), VPf = new Float32Array(16), VPsky = new Float32Array(16), projScale = 1;
+function resize() {
+  const r = canvas.getBoundingClientRect(); W = Math.max(1, r.width); H = Math.max(1, r.height);
+  canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  const asp = W / H; vfov = asp < 1 ? Math.min(2 * Math.atan(Math.tan(27 * DEG) / asp), 88 * DEG) : 54 * DEG;
+  projScale = canvas.height / (2 * Math.tan(vfov / 2));
+}
+window.addEventListener('resize', resize);
+function mat4mul(a, b) { const r = new Float64Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; r[i * 4 + j] = s; } return r; }
+function computeMatrices() {
+  const T = curTarget(), cp = Math.cos(cam.pitch);
+  const offs = [cp * Math.sin(cam.yaw), Math.sin(cam.pitch), cp * Math.cos(cam.yaw)];
+  eye = add(T, mul(offs, cam.dist));
+  camF = mul(offs, -1); camS = norm(cross(camF, [0, 1, 0])); camU = cross(camS, camF);
+  const s = camS, u = camU, f = camF;
+  const V = new Float64Array([s[0], u[0], -f[0], 0, s[1], u[1], -f[1], 0, s[2], u[2], -f[2], 0, -dot(s, eye), -dot(u, eye), dot(f, eye), 1]);
+  const Vr = new Float64Array([s[0], u[0], -f[0], 0, s[1], u[1], -f[1], 0, s[2], u[2], -f[2], 0, 0, 0, 0, 1]);
+  const near = cam.dist * 1e-3, fy = 1 / Math.tan(vfov / 2), asp = W / H;
+  const P = new Float64Array([fy / asp, 0, 0, 0, 0, fy, 0, 0, 0, 0, -1, -1, 0, 0, -2 * near, 0]);
+  const Psky = new Float64Array([fy / asp, 0, 0, 0, 0, fy, 0, 0, 0, 0, -1, -1, 0, 0, -2, 0]);
+  VP = mat4mul(P, V); VPf.set(VP); VPsky.set(mat4mul(Psky, Vr));
+}
+function project(p) {
+  const m = VP, x = p[0], y = p[1], z = p[2];
+  const cw = m[3] * x + m[7] * y + m[11] * z + m[15]; if (cw <= 0) return null;
+  const cx = (m[0] * x + m[4] * y + m[8] * z + m[12]) / cw, cy = (m[1] * x + m[5] * y + m[9] * z + m[13]) / cw;
+  return [(cx * 0.5 + 0.5) * W, (0.5 - cy * 0.5) * H];
+}
+const toView = v => [dot(camS, v), dot(camU, v), -dot(camF, v)];
+
+function drawLayer(L, o) {
+  if (!L.n || o.alpha <= 0.003) return;
+  const u = PP.u;
+  gl.uniform1f(u.mode, o.world ? 1 : 0); gl.uniform1f(u.kind, o.world ? 1 : 0); gl.uniform1f(u.dust, o.dust ? 1 : 0);
+  gl.uniform1f(u.alphaMul, o.alpha); gl.uniform1f(u.starRef, o.ref || 3e4);
+  gl.uniform1f(u.fadeA, o.fadeA || MAXPT * 0.5); gl.uniform1f(u.fadeB, o.fadeB || MAXPT);
+  gl.uniformMatrix4fv(u.VP, false, o.sky ? VPsky : VPf); gl.uniform3fv(u.eye, o.sky ? [0, 0, 0] : eye);
+  gl.bindBuffer(gl.ARRAY_BUFFER, L.bp); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, L.bc); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, L.bs); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 0, 0);
+  if (o.dust) gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_COLOR); else gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+  gl.drawArrays(gl.POINTS, 0, L.n);
+}
+// lines
+function lv(p, c, a) { if (ln >= LMAX) return; const o = ln * 7; lineData[o] = p[0]; lineData[o + 1] = p[1]; lineData[o + 2] = p[2]; lineData[o + 3] = c[0]; lineData[o + 4] = c[1]; lineData[o + 5] = c[2]; lineData[o + 6] = a; ln++; }
+function seg(p, q, c, a) { lv(p, c, a); lv(q, c, a); }
+function circle(C, e1, e2, r, c, a, n, dashed) {
+  let prev = add(C, mul(e1, r));
+  for (let i = 1; i <= n; i++) { const t = i / n * TAU; const p = add(add(C, mul(e1, r * Math.cos(t))), mul(e2, r * Math.sin(t))); if (!dashed || i % 2) seg(prev, p, c, a); prev = p; }
+}
+function arrow(p, dir, L, c, a) {
+  const tip = add(p, mul(dir, L)); seg(p, tip, c, a);
+  let perp = cross(dir, camF); if (len(perp) < 1e-6) perp = camU; perp = norm(perp);
+  const back = sub(tip, mul(dir, L * 0.16));
+  seg(tip, add(back, mul(perp, L * 0.07)), c, a); seg(tip, sub(back, mul(perp, L * 0.07)), c, a);
+  return tip;
+}
+const hex = h => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
+function buildLines() {
+  ln = 0; const D = cam.dist;
+  // galactic grid & Sun's orbit
+  const gA = band(D, 1.2e4, 3e4, 6e5, 2e6) * 0.16;
+  if (gA > 0.003) for (const r of [10000, 20000, 30000, 40000, 50000]) circle(GC, GAL_X, GAL_Y, r, [0.5, 0.6, 1], gA, 160);
+  const oA = band(D, 3000, 1.2e4, 6e5, 2e6) * 0.55;
+  if (oA > 0.003) circle(GC, GAL_X, GAL_Y, R0, [1, 0.8, 0.35], oA, 240, true);
+  // planet orbits
+  PLANETS.forEach((pl, i) => {
+    const r = pl.a * AU, a = band(D, r * 0.25, r * 0.9, r * 250, r * 900) * (pl.n === 'Earth' ? 0.55 : 0.32);
+    if (a > 0.003) circle([0, 0, 0], ECL_X, ECL_Y, r, pl.n === 'Earth' ? [0.4, 0.7, 1] : pl.c, a, 256);
+  });
+  // Moon orbit
+  const mA = band(D, 1.5e-8, 6e-8, 2e-6, 8e-6) * 0.45;
+  if (mA > 0.003) { const r = 384400 * KM; circle(eph.earth, ECL_X, ECL_Y, r, [0.8, 0.8, 0.9], mA, 180); }
+  // Earth's axis
+  const xA = band(D, 1e-9, 2e-9, 1.5e-8, 4e-8) * 0.6;
+  if (xA > 0.003) seg(add(eph.earth, mul(eph.northW, -R_EARTH * 1.6)), add(eph.earth, mul(eph.northW, R_EARTH * 1.6)), [0.7, 0.85, 1], xA);
+  // Voyager 1 path
+  const vA = band(D, 3e-4, 1e-3, 0.03, 0.1) * 0.35;
+  if (vA > 0.003) { const steps = 24; for (let i = 0; i < steps; i += 2) seg(mul(eph.voyager, i / steps), mul(eph.voyager, (i + 1) / steps), [0.7, 0.9, 1], vA); }
+  // motion arrows
+  arrowLbl.classList.add('hidden'); arrowLbl2.classList.add('hidden');
+  if (motionFocus && lastVel && !anim) {
+    const m = MOTIONS.find(x => x.id === motionFocus); const v = lastVel[m.id]; const dir = norm(g2w(v));
+    const p = m.anchor(); const col = hex(m.color);
+    const L = D * 0.32;
+    const tip = arrow(p, dir, L, col, 0.95);
+    placeArrowLabel(arrowLbl, tip, m.color, fmtV(len(v)));
+    if (m.id === 'wobble') seg(eph.earth, eph.moon, [0.8, 0.75, 1], 0.35);
+    if (m.id === 'mw') {
+      const dA = norm(sub(M31, GC)); const t2 = arrow(GC, dA, L * 0.55, [0.85, 0.85, 1], 0.6);
+      placeArrowLabel(arrowLbl2, t2, '#d9dcff', 'Andromeda approaching 110 km/s');
+    }
+    if (m.id === 'lsr') circle(GC, GAL_X, GAL_Y, R0, hex(m.color), 0.5, 240, true);
+  }
+  if (!ln) return;
+  gl.useProgram(PL.p); attribs(2);
+  gl.uniformMatrix4fv(PL.u.VP, false, VPf);
+  gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf); gl.bufferData(gl.ARRAY_BUFFER, lineData.subarray(0, ln * 7), gl.DYNAMIC_DRAW);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 12);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+  gl.drawArrays(gl.LINES, 0, ln);
+}
+function placeArrowLabel(el, p, color, txt) {
+  if (!showLabels) return;
+  const s = project(p); if (!s) return;
+  el.textContent = txt; el.style.color = color; el.classList.remove('hidden');
+  el.style.transform = `translate(${Math.round(s[0] + 6)}px,${Math.round(s[1] - 12)}px)`;
+}
+function drawBodies() {
+  const D = cam.dist;
+  const plA = 1 - smooth(4e-3, 2e-2, D);
+  if (plA <= 0.003) return;
+  const items = [];
+  const L = p => toView(norm(mul(p, -1)));
+  // Sun halo + core
+  const hA = (1 - smooth(0.02, 0.2, D));
+  items.push({ p: [0, 0, 0], c: [1, 0.78, 0.42], a: 0.55 * hA, s: R_SUN * 9, mp: 30, k: 3, L: [0, 0, 1] });
+  items.push({ p: [0, 0, 0], c: [1, 0.96, 0.86], a: 1, s: R_SUN * 2, mp: 7, k: 0, L: [0, 0, 1] });
+  PLANETS.forEach((pl, i) => { const p = eph.planets[i]; items.push({ p, c: pl.c, a: plA, s: pl.R * KM * 2, mp: pl.mp, k: pl.n === 'Earth' ? 2 : 1, L: L(p) }); });
+  items.push({ p: eph.moon, c: [0.78, 0.77, 0.74], a: plA * (1 - smooth(5e-6, 3e-5, D)), s: R_MOON * 2, mp: 3.5, k: 1, L: L(eph.moon) });
+  // "you" marker (only on visible hemisphere)
+  const vis = dot(sub(eye, eph.earth), eph.youDir) > 0;
+  if (vis) items.push({ p: add(eph.earth, mul(eph.youDir, R_EARTH * 1.01)), c: [1, 0.62, 0.2], a: 1 - smooth(1.5e-8, 4e-8, D), s: 0, mp: 7, k: 0, L: [0, 0, 1] });
+  items.forEach(it => it.dd = len(sub(it.p, eye)));
+  items.sort((a, b) => b.dd - a.dd);
+  let n = 0;
+  for (const it of items) { if (it.a <= 0.003) continue; const o = n * 13; plData.set([it.p[0], it.p[1], it.p[2], it.c[0], it.c[1], it.c[2], it.a, it.s, it.L[0], it.L[1], it.L[2], it.mp, it.k], o); n++; }
+  if (!n) return;
+  // Earth-fixed matrix: view → world → galactic → equatorial → Earth-rotating frame
+  const th = eph.theta, ct = Math.cos(th), st = Math.sin(th);
+  const chain = w => { const e = gal2eq(w2g(w)); return [ct * e[0] + st * e[1], -st * e[0] + ct * e[1], e[2]]; };
+  const c0 = chain(camS), c1 = chain(camU), c2 = chain(mul(camF, -1));
+  gl.useProgram(PPL.p); attribs(6);
+  const u = PPL.u;
+  gl.uniformMatrix4fv(u.VP, false, VPf); gl.uniform3fv(u.eye, eye); gl.uniform1f(u.projScale, projScale); gl.uniform1f(u.dpr, DPR); gl.uniform1f(u.maxPx, MAXPT);
+  gl.uniformMatrix3fv(u.earthM, false, new Float32Array([...c0, ...c1, ...c2]));
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, earthTex); gl.uniform1i(u.tex, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, plBuf); gl.bufferData(gl.ARRAY_BUFFER, plData.subarray(0, n * 13), gl.DYNAMIC_DRAW);
+  const S = 52; gl.vertexAttribPointer(0, 3, gl.FLOAT, false, S, 0); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, S, 12); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, S, 28);
+  gl.vertexAttribPointer(3, 3, gl.FLOAT, false, S, 32); gl.vertexAttribPointer(4, 1, gl.FLOAT, false, S, 44); gl.vertexAttribPointer(5, 1, gl.FLOAT, false, S, 48);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.drawArrays(gl.POINTS, 0, n);
+}
+function render() {
+  const D = cam.dist;
+  gl.clearColor(0.004, 0.005, 0.012, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND);
+  gl.useProgram(PP.p); attribs(3);
+  gl.uniform1f(PP.u.projScale, projScale); gl.uniform1f(PP.u.dpr, DPR); gl.uniform1f(PP.u.maxPx, MAXPT);
+  const farDim = clamp(3e5 / D, 0.3, 1);
+  drawLayer(SKY, { alpha: 0.55 * (1 - 0.5 * smooth(1e5, 1e6, D)), sky: true, ref: 1 });
+  drawLayer(IMP, { alpha: 1, world: true, fadeA: 40 * DPR, fadeB: 140 * DPR });
+  drawLayer(GLOW, { alpha: 1, world: true });
+  drawLayer(STARS, { alpha: farDim, ref: 1.4e4 });
+  drawLayer(DUST, { alpha: 1, world: true, dust: true });
+  drawLayer(NEB, { alpha: 1, world: true });
+  drawLayer(LOCAL, { alpha: 1 - smooth(300, 2500, D), ref: 25 });
+  drawLayer(NAMED, { alpha: 1 - smooth(1500, 9000, D), ref: 60 });
+  drawLayer(OORT, { alpha: band(D, 0.004, 0.03, 30, 160), ref: 1.5 });
+  drawLayer(KUIPER, { alpha: band(D, 3e-5, 1.5e-4, 5e-3, 3e-2), ref: 6e-4 });
+  drawLayer(AST, { alpha: band(D, 3e-6, 2e-5, 6e-4, 4e-3), ref: 6e-5 });
+  buildLines();
+  drawBodies();
+}
+function updateLabels() {
+  if (!showLabels) return;
+  const D = cam.dist;
+  for (const o of LABELS) {
+    const [a, b] = o.range;
+    let op = band(D, a, a * 1.6, b / 1.6, b);
+    let s = null;
+    if (op > 0.01) {
+      const p = posOf(o); s = project(p);
+      if (s && (s[0] < -50 || s[0] > W + 50 || s[1] < -20 || s[1] > H + 20)) s = null;
+      if (s && o.occl && dot(sub(eye, eph.earth), eph.youDir) < 0) s = null;
+    }
+    if (!s) { if (o.vis) { o.el.style.opacity = 0; o.el.style.visibility = 'hidden'; o.vis = false; } continue; }
+    if (!o.vis) { o.el.style.visibility = 'visible'; o.vis = true; }
+    o.el.style.opacity = op.toFixed(2);
+    const centered = o.el.classList.contains('arm') || o.el.classList.contains('ring');
+    o.el.style.transform = centered ? `translate(${Math.round(s[0])}px,${Math.round(s[1])}px) translate(-50%,-50%)` : `translate(${Math.round(s[0] - (o.cls === 'here' ? 12 : 4))}px,${Math.round(s[1])}px) translateY(-50%)`;
+  }
+}
+// scale bar & region
+function niceLen(ly) {
+  const units = ly < 1e-6 ? [ly * LY_KM, 'km'] : ly < 0.02 ? [ly / AU, 'AU'] : ly < 1e3 ? [ly, 'ly'] : ly < 1e6 ? [ly / 1e3, 'thousand ly'] : [ly / 1e6, 'million ly'];
+  return units;
+}
+function updateScale() {
+  const wpp = 2 * cam.dist * Math.tan(vfov / 2) / H;
+  const want = wpp * 90; const [val, unit] = niceLen(want);
+  const p = Math.pow(10, Math.floor(Math.log10(val))); const m = val / p; const nice = (m >= 5 ? 5 : m >= 2 ? 2 : 1) * p;
+  const ly = want * nice / val; const px = ly / wpp;
+  $('#scalebar').style.width = Math.round(px) + 'px';
+  $('#scaleTxt').textContent = (nice >= 1 ? nice.toLocaleString() : nice.toPrecision(1)) + ' ' + unit;
+  const sec = ly * 3.15576e7;
+  $('#lightTxt').textContent = 'light: ' + (sec < 1 ? (sec * 1000).toFixed(0) + ' ms' : sec < 120 ? sec.toFixed(sec < 10 ? 1 : 0) + ' s' : sec < 7200 ? (sec / 60).toFixed(0) + ' min' : sec < 172800 ? (sec / 3600).toFixed(1) + ' h' : sec < 3.15e7 * 2 ? (sec / 86400).toFixed(0) + ' days' : Math.round(ly).toLocaleString() + ' yr');
+  const D = cam.dist;
+  const reg = D > 6e5 ? 'The Local Group of galaxies' : D > 2.2e4 ? 'The Milky Way galaxy' : D > 600 ? (len(curTarget()) < D ? 'The Orion Spur — our corner of the galaxy' : len(sub(curTarget(), GC)) < D ? 'The galactic core' : 'Inside the Milky Way') : D > 1.2 ? 'Our stellar neighborhood' : D > 0.02 ? 'The Oort Cloud' : D > 4e-6 ? 'The Solar System' : D > 2e-8 ? 'Earth & Moon' : 'Planet Earth';
+  $('#region').textContent = reg;
+}
+
+// ====================================================================
+//  Main loop
+// ====================================================================
+let last = performance.now(), uiTick = 0;
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (!paused) simT += dt * 1000 * timeScale;
+  ephem();
+  if (anim) stepAnim(now);
+  if (Math.abs(zq.lf) > 1e-4) { const step = zq.lf * (1 - Math.exp(-dt * 11)); zoomAt(Math.exp(step), zq.sx, zq.sy); zq.lf -= step; } else zq.lf = 0;
+  if (autoRotate && !anim && !ptrs.size) cam.yaw += dt * 0.06;
+  if (cam.follow && cam.settle) { cam.off = mul(cam.off, Math.exp(-dt * 4)); if (len(cam.off) < cam.dist * 1e-4) cam.settle = false; }
+  if (!anim) {
+    // gently lock onto bodies when the user zooms in near them
+    const T = curTarget();
+    if (!cam.follow && cam.dist < 2500 && len(T) < cam.dist * 0.9) setFollow('sun');
+    for (const [k, md] of MAGNET) { if (cam.follow !== k && cam.dist < md && len(sub(T, BODIES[k]())) < cam.dist * 0.75) { setFollow(k); break; } }
+    if (cam.follow && cam.follow !== 'sun' && cam.follow !== 'gc') { const m = MAGNET.find(x => x[0] === cam.follow); const lim = m ? m[1] * 25 : 5e-4; if (cam.dist > lim) setFollow('sun'); }
+  }
+  computeMatrices();
+  render();
+  updateLabels();
+  if ((uiTick += dt) > 0.12) { updateSpeedPanel(uiTick); updateScale(); tiltEl.value = (cam.pitch / DEG).toFixed(1); updateTimeTxt(); uiTick = 0; }
+  requestAnimationFrame(frame);
+}
+resize(); ephem(); setTime(0);
+// deep links, e.g. #go=earth  #speed  #nointro
+const hash = new URLSearchParams(location.hash.slice(1));
+if (hash.has('nointro') || hash.has('go') || hash.has('speed')) hideIntro();
+if (hash.has('go') && VIEWS[hash.get('go')]) { const v = viewParams(hash.get('go')); if (v.follow) { cam.follow = v.follow; cam.off = [0, 0, 0]; } else cam.target = [...v.target]; cam.dist = v.dist; cam.pitch = v.pitch; if (v.yaw !== undefined) cam.yaw = v.yaw; }
+else flyTo({ target: GC, dist: VIEWS.galaxy.dist, pitch: VIEWS.galaxy.pitch, yaw: VIEWS.galaxy.yaw, dur: 4200 });
+if (hash.has('speed')) { speedEl.classList.add('open'); }
+if (hash.has('motion')) { const m = MOTIONS.find(x => x.id === hash.get('motion')); if (m) { motionFocus = m.id; const mv = typeof m.view === 'function' ? m.view() : m.view; if (mv.follow) { cam.follow = mv.follow; cam.off = [0, 0, 0]; } else cam.target = [...mv.target]; cam.dist = mv.dist; cam.pitch = mv.pitch; if (mv.yaw !== undefined) cam.yaw = mv.yaw; } }
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
